@@ -279,7 +279,7 @@ The test suite contains **112 tests** covering:
 
 The tests use lightweight test doubles where appropriate and do not require loading any ML models.
 
-## Limitations and future work
+## Limitations
 
 - **False refusals:** the 0.0 relevance threshold is too strict for paraphrased questions — 1 false refusal in 20 at 500 docs (correct chunk ranked #1, score −2.03). Tuning it needs a full re-eval.
 - **Generation latency is unstable:** Groq-side variance (same question took 1.3–2.6 s live; eval medians swung 0.79 s vs 3.71 s). No sub-2-second claim is made.
@@ -289,8 +289,6 @@ The tests use lightweight test doubles where appropriate and do not require load
 - **The answer cache and the rate limit are in-memory and process-local** — a restart clears them, and two processes do not share them.
 - **Two empty answers** were observed once on the live demo (Groq returned 200 with empty content); the cause is unknown and they self-resolved on re-ask.
 
-Future work (only items not already declined): Corrective RAG, multi-hop questions, parent-document retrieval, incremental indexing, and a BGE embedding swap with a full re-eval.
-
 ## License and author
 
 MIT License.
@@ -299,5 +297,4 @@ MIT License.
 
 - **Live demo:** https://huggingface.co/spaces/Skywalker67/Document-QA-System
 - **Code:** https://github.com/tanishq-2004/Document-QA-System-v2
-- **Original project:** https://github.com/tanishq-2004/Document-QA-System
 - **Scale corpus:** [SQuAD v1.1 dev](https://rajpurkar.github.io/SQuAD-explorer/dataset/dev-v1.1.json) (CC BY-SA 4.0)
