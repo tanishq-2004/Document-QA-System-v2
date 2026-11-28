@@ -10,6 +10,7 @@ Run:  python -m unittest discover -s tests -v
 
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -23,6 +24,8 @@ from guardrails import (
     groundedness_overlap,
     is_refusal,
     is_relevant,
+    safe_upload_filename,
+    safe_upload_path,
     sanitize_answer,
     sanitize_question,
     validate_question,
@@ -58,6 +61,76 @@ class TestValidateUpload(unittest.TestCase):
     def test_unknown_size_only_checks_extension(self):
         self.assertIsNone(validate_upload("doc.txt", None))
         self.assertIsNotNone(validate_upload("doc.exe", None))
+
+
+class TestSafeUploadFilename(unittest.TestCase):
+    def test_plain_names_pass_through(self):
+        for name in ("report.pdf", "my file (1).docx", "a.b.c.txt", "UPPER.PDF"):
+            self.assertEqual(safe_upload_filename(name), name)
+
+    def test_linux_traversal_collapses_to_basename(self):
+        cases = {
+            "../../evil.pdf": "evil.pdf",
+            "../../../etc/passwd.pdf": "passwd.pdf",
+            "/etc/evil.pdf": "evil.pdf",
+            "a/b/c.pdf": "c.pdf",
+            "evil.pdf/../../x.pdf": "x.pdf",
+            "./report.pdf": "report.pdf",
+        }
+        for raw, expected in cases.items():
+            self.assertEqual(safe_upload_filename(raw), expected, raw)
+
+    def test_windows_traversal_collapses_to_basename(self):
+        # Backslash is a separator on Windows, so it is treated as
+        # one here too — the same code must be safe on both platforms.
+        cases = {
+            "..\\..\\evil.pdf": "evil.pdf",
+            "..\\evil.pdf": "evil.pdf",
+            "C:\\Users\\evil.pdf": "evil.pdf",
+            "C:/Users/evil.pdf": "evil.pdf",
+            "..\\/..\\/evil.pdf": "evil.pdf",
+            "a\\b\\c.pdf": "c.pdf",
+        }
+        for raw, expected in cases.items():
+            self.assertEqual(safe_upload_filename(raw), expected, raw)
+
+    def test_unusable_names_rejected(self):
+        for name in ("", None, ".", "..", "/", "..\\..", "..\\", "a\x00b.pdf", 123):
+            self.assertIsNone(safe_upload_filename(name), repr(name))
+
+
+class TestSafeUploadPath(unittest.TestCase):
+    def test_traversal_resolves_inside_upload_dir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            upload_dir = os.path.join(tmp, "uploaded_docs")
+            os.makedirs(upload_dir)
+            for raw in ("../../evil.pdf", "..\\..\\evil.pdf", "/etc/evil.pdf"):
+                path = safe_upload_path(upload_dir, raw)
+                self.assertIsNotNone(path, raw)
+                self.assertEqual(
+                    os.path.dirname(os.path.realpath(path)),
+                    os.path.realpath(upload_dir),
+                )
+                self.assertEqual(os.path.basename(path), "evil.pdf")
+
+    def test_unusable_name_returns_none(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(safe_upload_path(tmp, ".."))
+            self.assertIsNone(safe_upload_path(tmp, ""))
+
+    def test_symlink_escape_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            upload_dir = os.path.join(tmp, "uploaded_docs")
+            os.makedirs(upload_dir)
+            outside = os.path.join(tmp, "outside.pdf")
+            with open(outside, "w") as f:
+                f.write("outside")
+            link = os.path.join(upload_dir, "link.pdf")
+            try:
+                os.symlink(outside, link)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks not available on this platform")
+            self.assertIsNone(safe_upload_path(upload_dir, "link.pdf"))
 
 
 class TestValidateQuestion(unittest.TestCase):

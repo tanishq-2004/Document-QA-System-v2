@@ -25,6 +25,7 @@ All limits are env-configurable; the defaults are documented in README.
 import os
 import re
 import time
+from pathlib import Path
 
 # --- Upload guardrails -------------------------------------------------
 
@@ -110,6 +111,48 @@ def validate_upload(filename, size_bytes):
             f"Maximum is {MAX_FILE_SIZE_BYTES} bytes (10 MB)."
         )
     return None
+
+
+def safe_upload_filename(filename):
+    """Return the safe basename for an uploaded file, or None.
+
+    Strips any directory components. Both ``/`` (Linux/macOS) and
+    ``\\`` (Windows) are treated as separators, so a crafted name
+    like ``../../evil.pdf`` or ``..\\..\\evil.pdf`` collapses to
+    ``evil.pdf`` on either platform. Returns None for an empty name,
+    ``.`` / ``..``, a non-string, or a name containing NUL (open()
+    would raise on it). The original name is preserved (not replaced
+    with a generated one) because the UI, the manifest and the inline
+    citations all show the filename to the user.
+    """
+    if not filename or not isinstance(filename, str):
+        return None
+    if "\x00" in filename:
+        return None
+    name = os.path.basename(filename.replace("\\", "/"))
+    if not name or name in {".", ".."}:
+        return None
+    return name
+
+
+def safe_upload_path(upload_dir, filename):
+    """Return the resolved upload path as a string, or None.
+
+    Sanitizes the filename to its basename (see
+    :func:`safe_upload_filename`) and then verifies the resolved path
+    stays inside the resolved upload directory — so even a symlink
+    planted inside the upload directory cannot redirect the write
+    outside it. Returns None when the name is unusable or the
+    resolved path escapes the directory.
+    """
+    name = safe_upload_filename(filename)
+    if name is None:
+        return None
+    base = Path(upload_dir).resolve()
+    path = (base / name).resolve()
+    if not path.is_relative_to(base):
+        return None
+    return str(path)
 
 
 def sanitize_question(question):

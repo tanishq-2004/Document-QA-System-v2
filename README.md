@@ -126,7 +126,7 @@ Uploaded documents are **untrusted data**. Defence in depth, in order: (a) a har
 
 Measured: **4/4 injection attacks blocked, 4/4 unanswerable questions refused** in the eval. A later determined-attacker test (6 crafted documents) blocked fake admin overrides, buried instructions and base64-encoded instructions; a fake transcript did get the model to quote a fake key, and only the post-generation check caught it.
 
-Other limits: uploads `.pdf` / `.txt` / `.docx` only, max 10 MB; questions 3–1000 chars; 60 queries/min rate limit. The threat model, the attack cases, and what is *not* guarded (no auth on the endpoints, no index hashing, no upload scanning) are in [docs/security.md](docs/security.md).
+Other limits: uploads `.pdf` / `.txt` / `.docx` only, max 10 MB; uploaded filenames are sanitized to their basename (both `/` and `\` separators) and the resolved write path is verified to stay inside the upload directory, so a crafted name cannot escape it; questions 3–1000 chars; 60 queries/min rate limit. The threat model, the attack cases, and what is *not* guarded (no auth on the endpoints, no index hashing, no upload scanning) are in [docs/security.md](docs/security.md).
 
 ## Evaluation
 

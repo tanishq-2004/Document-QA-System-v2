@@ -316,6 +316,13 @@ async def upload_document(
 
     # Upload guardrails: allowed type + max 10 MB. Size is checked
     # from the spooled file before the bytes are read into memory.
+    # The filename is untrusted input: strip any directory components
+    # (both / and \ separators) BEFORE the extension check and before
+    # the name is used anywhere — a crafted name like ../../evil.pdf
+    # would otherwise write outside uploaded_docs.
+    safe_name = guardrails.safe_upload_filename(file.filename)
+    if safe_name is None:
+        return {"error": "Invalid filename"}
     size_bytes = None
     try:
         file.file.seek(0, 2)
@@ -323,7 +330,7 @@ async def upload_document(
         file.file.seek(0)
     except Exception:
         size_bytes = None
-    upload_error = guardrails.validate_upload(file.filename, size_bytes)
+    upload_error = guardrails.validate_upload(safe_name, size_bytes)
     if upload_error:
         return {"error": upload_error}
 
@@ -332,22 +339,23 @@ async def upload_document(
     data = await file.read()
     if size_bytes is None:
         size_bytes = len(data)
-        upload_error = guardrails.validate_upload(file.filename, size_bytes)
+        upload_error = guardrails.validate_upload(safe_name, size_bytes)
         if upload_error:
             return {"error": upload_error}
     file_hash = cache_manifest.sha256_bytes(data)
 
-    file_path = os.path.join(
-        UPLOAD_DIR,
-        file.filename
-    )
+    # Defence in depth: the resolved write path must stay inside the
+    # resolved upload directory (catches a symlink planted in it).
+    file_path = guardrails.safe_upload_path(UPLOAD_DIR, safe_name)
+    if file_path is None:
+        return {"error": "Invalid filename"}
 
     # Cache hit: THIS file's hash is in the manifest AND every chunk
     # it claims is actually in the registry. A global ntotal > 0 is
     # not enough (a reset / rebuild can leave the index non-empty
     # while this file's chunks are gone).
     if cache_manifest.is_cache_hit(
-        manifest, file.filename, file_hash, set(chunk_registry)
+        manifest, safe_name, file_hash, set(chunk_registry)
     ):
         if not os.path.exists(file_path):
             with open(file_path, "wb") as f:
@@ -362,15 +370,15 @@ async def upload_document(
     # chunks from the registry and rebuild the index from what
     # remains, BEFORE adding the new chunks — otherwise the old
     # facts stay searchable alongside the new ones.
-    if cache_manifest.is_stale(manifest, file.filename, file_hash):
-        old_keys = cache_manifest.stale_chunk_keys(manifest, file.filename)
+    if cache_manifest.is_stale(manifest, safe_name, file_hash):
+        old_keys = cache_manifest.stale_chunk_keys(manifest, safe_name)
         for key in old_keys:
             chunk_registry.pop(key, None)
         _rebuild_index_from_registry()
         _rebuild_bm25()
         logger.info(
             "replaced %s: removed %d stale chunks",
-            file.filename, len(old_keys),
+            safe_name, len(old_keys),
         )
 
     with open(file_path, "wb") as f:
@@ -389,7 +397,7 @@ async def upload_document(
 
     chunks = split_text(
         text,
-        file.filename
+        safe_name
     )
 
     if not chunks:
@@ -417,7 +425,7 @@ async def upload_document(
         chunk_registry[retrieval.chunk_key(chunk)] = chunk
     _rebuild_bm25()
 
-    manifest[file.filename] = cache_manifest.manifest_entry(
+    manifest[safe_name] = cache_manifest.manifest_entry(
         file_hash, len(chunks)
     )
     _save_manifest()
@@ -438,7 +446,7 @@ async def upload_document(
 
     return {
 
-        "filename": file.filename,
+        "filename": safe_name,
 
         "characters": len(text),
 

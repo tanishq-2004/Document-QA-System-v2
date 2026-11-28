@@ -49,6 +49,11 @@ questions refused** in the eval (7-doc corpus, two runs).
 
 **Other guardrails:** upload file type (`.pdf` / `.txt` / `.docx`
 only, clean error otherwise) and max 10 MB (`MAX_FILE_SIZE_BYTES`);
+the uploaded filename is untrusted input — it is sanitized to its
+basename (both `/` and `\` treated as separators) and the resolved
+write path is verified to stay inside `uploaded_docs/`, so a crafted
+name like `../../evil.pdf` or `..\\..\\evil.pdf` cannot write
+outside the upload directory (see `tests/test_guardrails.py`);
 question length 3–1000 chars (`MAX_QUESTION_CHARS`) with control
 characters stripped; empty / zero-chunk documents rejected; a
 simple in-memory rate limit of 60 queries/min per process
