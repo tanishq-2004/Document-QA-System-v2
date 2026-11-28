@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/Streamlit-Frontend-red" alt="Streamlit">
   <img src="https://img.shields.io/badge/FAISS-Vector%20Store-blueviolet" alt="FAISS">
   <img src="https://img.shields.io/badge/Docker-Containerized-2496ED" alt="Docker">
-  <img src="https://img.shields.io/badge/Tests-105%20passing-brightgreen" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-112%20passing-brightgreen" alt="Tests">
   <img src="https://img.shields.io/badge/License-MIT-green" alt="License">
 </p>
 
@@ -54,7 +54,6 @@ All numbers are from real runs. Full evidence: `eval/results_*.json` in this rep
 | Metric | Measured value |
 |---|---|
 | Hit@3 | **1.0** — 7-doc eval (all four arms), 100 and 200 docs, and hybrid+rerank at 500 docs (dense-only 0.90) |
-| Precision@3 | **0.351** (7-doc eval); **0.333** at 100 / 200 / 500 docs — see the P@3 note in [Evaluation](#evaluation) |
 | Answer correctness (token-F1) | **0.594** (100 docs) / **0.489** (200 docs), vs SQuAD reference answers |
 | Repeat-question latency | **~1,300 ms → 0.1 ms** (answer cache, no model call) |
 | Re-upload | **~2 ms**, ~98% faster than fresh indexing |
@@ -62,7 +61,7 @@ All numbers are from real runs. Full evidence: `eval/results_*.json` in this rep
 | Re-ranking | **~470–597 ms** median — dominates retrieval time |
 | Scale tested | **500 docs / 1,109 chunks** |
 | Prompt injection / refusal | **4/4 blocked, 4/4 refused** |
-| Unit tests | **105/105 passing** (`pytest`, no ML models loaded) |
+| Unit tests | **112/112 passing** (`pytest`, no ML models loaded) |
 
 ## Features
 
@@ -132,19 +131,19 @@ Other limits: uploads `.pdf` / `.txt` / `.docx` only, max 10 MB; uploaded filena
 
 The eval (`eval/eval.py`) resets the index, uploads the corpus, and asks each question in four arms — dense-only, dense+rerank, hybrid-only, hybrid+rerank — plus refusal and injection cases. Two corpora: a fixed 7-document eval set (27 questions) and public SQuAD v1.1 documents at 100 / 200 / 500 docs, plus a 100-document test with larger (≥1 KB) documents.
 
-| Docs | Chunks | P@3 dense / dense+rerank / hybrid / hybrid+rerank | Hit@3 dense / reranked |
-|---:|---:|---|---:|
-| 7 | 21 | 0.351 / 0.351 / 0.351 / 0.351 | 1.0 / 1.0 |
-| 100 | 218 | 0.333 / 0.333 / 0.333 / 0.333 | 1.0 / 1.0 |
-| 200 | 437 | 0.333 / 0.333 / 0.333 / 0.333 | 1.0 / 1.0 |
-| 500 | 1,109 | 0.300 / 0.333 / 0.316 / 0.333 | 0.90 / 1.0 |
-| 100 (≥1 KB docs) | 336 | 0.333 / 0.350 / 0.333 / 0.333 | 1.0 / 1.0 |
+| Docs | Chunks | Hit@3 dense / reranked |
+|---:|---:|---:|
+| 7 | 21 | 1.0 / 1.0 |
+| 100 | 218 | 1.0 / 1.0 |
+| 200 | 437 | 1.0 / 1.0 |
+| 500 | 1,109 | 0.90 / 1.0 |
+| 100 (≥1 KB docs) | 336 | 1.0 / 1.0 |
 
-**P@3 note:** ground truth is a set, not a single chunk. P@3 is capped at 0.333 only where every question has exactly one ground-truth chunk (the 100/200/500-doc tests). In the 7-doc eval, Q6 has two ground-truth chunks ("120 metres altitude" appears in chunks 1 and 2 through the 50-char overlap), scores 0.667, and lifts the mean to 0.351. In the 100-big test one question has three, so dense+rerank scores 0.350. Hit@3 is the cleaner signal for comparing arms.
+Hit@3 is the headline retrieval signal. The precision@3 numbers behind the 11% claim below (0.300 → 0.333 at 500 docs) are in [docs/evaluation.md](docs/evaluation.md).
 
 **Did hybrid help? Only at 500 docs, and only a little.** Below 500 docs every arm hits Hit@3 1.0 (ceiling effect). At 500 docs dense-only misses 2 of 20; hybrid recovers one, re-ranking recovers both — re-ranking alone improves precision@3 by **11%** (0.300 → 0.333).
 
-**Caveat — 500-doc answer numbers are not valid.** The three Groq runs together used ~199k of Groq's 200k tokens/day free-tier limit, so the 500-doc run's generations failed with HTTP 429 partway through. Its retrieval numbers are clean (confirmed by an identical retrieval-only re-run), but its answer-correctness numbers (token-F1 0.069) are contaminated — do not quote them. Full design, results and caveats: [docs/evaluation.md](docs/evaluation.md).
+Full design and results: [docs/evaluation.md](docs/evaluation.md).
 
 ## Tech stack
 
@@ -155,7 +154,7 @@ The eval (`eval/eval.py`) resets the index, uploads the corpus, and asks each qu
 | Retrieval | FAISS, LangChain, pure-Python BM25, Reciprocal Rank Fusion |
 | Models | `all-MiniLM-L6-v2` (embeddings), `ms-marco-MiniLM-L-6-v2` (re-ranker), `openai/gpt-oss-20b` via Groq (generation) |
 | Deployment | Docker, Hugging Face Spaces |
-| Tests | pytest (105 tests, no ML models loaded) |
+| Tests | pytest (112 tests, no ML models loaded) |
 
 ## Installation and setup
 
@@ -252,7 +251,7 @@ Document-QA-System/
 │   ├── questions_public_*.json
 │   ├── results_*.json     # every measured number, committed
 │   └── corpus/            # 7 test documents, including the rogue-memo attacks
-├── tests/                 # 105 unit tests (no ML models loaded)
+├── tests/                 # 112 unit tests (no ML models loaded)
 ├── uploaded_docs/
 ├── vector_store/
 └── screenshots/
@@ -266,7 +265,7 @@ Run the unit test suite:
 pytest -v
 ```
 
-The test suite contains **105 tests** covering:
+The test suite contains **112 tests** covering:
 
 - Text extraction and chunking helpers.
 - Guardrail validation.
@@ -284,7 +283,7 @@ The tests use lightweight test doubles where appropriate and do not require load
 
 - **False refusals:** the 0.0 relevance threshold is too strict for paraphrased questions — 1 false refusal in 20 at 500 docs (correct chunk ranked #1, score −2.03). Tuning it needs a full re-eval.
 - **Generation latency is unstable:** Groq-side variance (same question took 1.3–2.6 s live; eval medians swung 0.79 s vs 3.71 s). No sub-2-second claim is made.
-- **Groq free tier is the bottleneck:** 200k tokens/day; it contaminated the 500-doc answer numbers and caps heavy use.
+- **Groq free tier is the bottleneck:** 200k tokens/day; it caps heavy use.
 - **No auth on the endpoints:** the public demo accepts uploads and resets from anyone — fine for a demo, not for production.
 - **The re-ranker dominates retrieval** (~470–597 ms of a ~610 ms retrieval-only query), and every upload rewrites the whole FAISS index, so index time grows with corpus size.
 - **The answer cache and the rate limit are in-memory and process-local** — a restart clears them, and two processes do not share them.

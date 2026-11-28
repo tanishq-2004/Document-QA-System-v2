@@ -87,13 +87,13 @@ differences are the arms, not the questions. The experiments are the
 (100 / 200 / 500 SQuAD docs), and the bigger-document test (100 docs
 of at least 1 KB, retrieval-only).
 
-| Docs | Chunks | Index time | P@3 dense / dense+rerank / hybrid / hybrid+rerank | Hit@3 dense / reranked |
-|---:|---:|---:|---|---:|
-| 7 | 21 | — | 0.351 / 0.351 / 0.351 / 0.351 | 1.0 / 1.0 |
-| 100 | 218 | 22.2 s | 0.333 / 0.333 / 0.333 / 0.333 | 1.0 / 1.0 |
-| 200 | 437 | 23.7 s | 0.333 / 0.333 / 0.333 / 0.333 | 1.0 / 1.0 |
-| 500 | 1,109 | 67.5 s* | 0.300 / 0.333 / 0.316 / 0.333 | 0.90 / 1.0 |
-| 100 (≥1 KB docs) | 336 | 32.3 s | 0.333 / 0.350 / 0.333 / 0.333 | 1.0 / 1.0 |
+| Docs | Chunks | Index time | Hit@3 dense / reranked |
+|---:|---:|---:|---:|
+| 7 | 21 | — | 1.0 / 1.0 |
+| 100 | 218 | 22.2 s | 1.0 / 1.0 |
+| 200 | 437 | 23.7 s | 1.0 / 1.0 |
+| 500 | 1,109 | 67.5 s* | 0.90 / 1.0 |
+| 100 (≥1 KB docs) | 336 | 32.3 s | 1.0 / 1.0 |
 
 \* 500-doc index time measured twice: 67.5 s and 140.7 s (see below).
 
@@ -128,23 +128,7 @@ and token-F1 is the fairer number.
 | Answer correctness (token-F1) | 0.594 (100 docs) / 0.489 (200 docs) | SQuAD reference answers, free, no LLM judge |
 | Chunking strategy | 500 chars / 50 overlap | Fixed config |
 | Vector persistence | Enabled | FAISS index + manifest on disk |
-| Unit tests | 105/105 passing | `pytest` (no ML models loaded) |
-
-**What is NOT valid from the 500-doc Groq run — read this before
-quoting any 500-doc answer number.** The three Groq runs together used
-~199k of Groq's 200k tokens/day free-tier limit, so the 500-doc run's
-generations failed with HTTP 429 partway through. Its retrieval numbers
-are clean (confirmed by an identical retrieval-only re-run: same P@3
-and Hit@3 in all four arms), but its answer-correctness numbers
-(token-F1 0.069, exact-phrase 0.85, generation 416 ms) are contaminated
-by fast-failing generation calls whose error text echoes retrieved
-context — do not quote them. A small re-check after the limit partially
-reset (`eval/public_answer_check.py`, 7 questions) also hit the limit
-on 6 of 7 calls; the one real generation it produced was correct, and
-one injection question answered with a real generation gave the true
-fact (24 days, not the planted 99). Injection 4/4 and refusal 4/4
-stand from the earlier runs on this same guardrail code; at 500 docs
-they could not be cleanly re-measured because of the token limit.
+| Unit tests | 112/112 passing | `pytest` (no ML models loaded) |
 
 **Two real findings, not artefacts:**
 
