@@ -5,7 +5,8 @@ Full results files: `eval/results_hybrid_run1.json`,
 `eval/results_hybrid_run2.json`, `eval/results_public_100.json`,
 `eval/results_public_200.json`, `eval/results_public_500.json`,
 `eval/results_public_500_retrieval_only.json`,
-`eval/results_public_500_answers.json`, `eval/results_public_100big.json`.
+`eval/results_public_500_answers.json`,
+`eval/results_public_500_remeasured.json`.
 `metrics_summary.json` (repo root) is generated from those files by
 `eval/build_metrics_summary.py` — no hand-typed numbers — and
 `tests/test_metrics_summary.py` checks every number against its source
@@ -66,9 +67,6 @@ questions. The corpus `.txt` files are **not** committed (see
 `.gitignore`); only the download script, the questions files and the
 results JSON are in the repo.
 
-A second, bigger-document scale test used only contexts of at least
-1 KB (390 of the 2,067 qualify): 100 documents, 336 chunks.
-
 The scale test is reproduced with:
 
 ```bash
@@ -83,9 +81,8 @@ python eval/eval.py --base-url http://127.0.0.1:8001 \
 
 The eval compares four retrieval arms on the same questions, so the
 differences are the arms, not the questions. The experiments are the
-7-doc eval (run twice, with Groq), the public-document scale test
-(100 / 200 / 500 SQuAD docs), and the bigger-document test (100 docs
-of at least 1 KB, retrieval-only).
+7-doc eval (run twice, with Groq) and the public-document scale test
+(100 / 200 / 500 SQuAD docs).
 
 | Docs | Chunks | Index time | P@3 dense / dense+rerank / hybrid / hybrid+rerank | Hit@3 dense / reranked |
 |---:|---:|---:|---|---:|
@@ -93,7 +90,6 @@ of at least 1 KB, retrieval-only).
 | 100 | 218 | 22.2 s | 0.333 / 0.333 / 0.333 / 0.333 | 1.0 / 1.0 |
 | 200 | 437 | 23.7 s | 0.333 / 0.333 / 0.333 / 0.333 | 1.0 / 1.0 |
 | 500 | 1,109 | 67.5 s* | 0.300 / 0.333 / 0.316 / 0.333 | 0.90 / 1.0 |
-| 100 (≥1 KB docs) | 336 | 32.3 s | 0.333 / 0.350 / 0.333 / 0.333 | 1.0 / 1.0 |
 
 \* 500-doc index time measured twice: 67.5 s and 140.7 s (see below).
 

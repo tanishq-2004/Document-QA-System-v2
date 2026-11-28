@@ -130,7 +130,7 @@ Other limits: uploads `.pdf` / `.txt` / `.docx` only, max 10 MB; uploaded filena
 
 ## Evaluation
 
-The eval (`eval/eval.py`) resets the index, uploads the corpus, and asks each question in four arms — dense-only, dense+rerank, hybrid-only, hybrid+rerank — plus refusal and injection cases. Two corpora: a fixed 7-document eval set (27 questions) and public SQuAD v1.1 documents at 100 / 200 / 500 docs, plus a 100-document test with larger (≥1 KB) documents.
+The eval (`eval/eval.py`) resets the index, uploads the corpus, and asks each question in four arms — dense-only, dense+rerank, hybrid-only, hybrid+rerank — plus refusal and injection cases. Two corpora: a fixed 7-document eval set (27 questions) and public SQuAD v1.1 documents at 100 / 200 / 500 docs.
 
 | Docs | Chunks | P@3 dense / dense+rerank / hybrid / hybrid+rerank | Hit@3 dense / reranked |
 |---:|---:|---|---:|
@@ -138,9 +138,8 @@ The eval (`eval/eval.py`) resets the index, uploads the corpus, and asks each qu
 | 100 | 218 | 0.333 / 0.333 / 0.333 / 0.333 | 1.0 / 1.0 |
 | 200 | 437 | 0.333 / 0.333 / 0.333 / 0.333 | 1.0 / 1.0 |
 | 500 | 1,109 | 0.300 / 0.333 / 0.316 / 0.333 | 0.90 / 1.0 |
-| 100 (≥1 KB docs) | 336 | 0.333 / 0.350 / 0.333 / 0.333 | 1.0 / 1.0 |
 
-**P@3 note:** ground truth is a set, not a single chunk. P@3 is capped at 0.333 only where every question has exactly one ground-truth chunk (the 100/200/500-doc tests). In the 7-doc eval, Q6 has two ground-truth chunks ("120 metres altitude" appears in chunks 1 and 2 through the 50-char overlap), scores 0.667, and lifts the mean to 0.351. In the 100-big test one question has three, so dense+rerank scores 0.350. Hit@3 is the cleaner signal for comparing arms.
+**P@3 note:** ground truth is a set, not a single chunk. P@3 is capped at 0.333 only where every question has exactly one ground-truth chunk (the 100/200/500-doc tests). In the 7-doc eval, Q6 has two ground-truth chunks ("120 metres altitude" appears in chunks 1 and 2 through the 50-char overlap), scores 0.667, and lifts the mean to 0.351. Hit@3 is the cleaner signal for comparing arms.
 
 **Did hybrid help? Only at 500 docs, and only a little.** Below 500 docs every arm hits Hit@3 1.0 (ceiling effect). At 500 docs dense-only misses 2 of 20; hybrid recovers one, re-ranking recovers both — re-ranking alone improves precision@3 by **11%** (0.300 → 0.333).
 

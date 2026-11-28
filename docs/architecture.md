@@ -120,9 +120,7 @@ with a 500-token cap (`LLM_MAX_TOKENS`).
   those rows are 0.333. Where a question has more, P@3 goes above it:
   in the 7-doc eval, Q6 ("maximum altitude for flying the Kestrel K-7")
   has two ground-truth chunks ("120 metres altitude" appears in chunks
-  1 and 2), scores 0.667, and lifts the mean to 0.351. In the 100-big
-  test one question has three ground-truth chunks, so dense+rerank
-  scores 0.350.
+  1 and 2), scores 0.667, and lifts the mean to 0.351.
 - **Hit@3:** 1 if any ground-truth chunk is in the top 3, else 0,
   averaged over questions. This is the cleaner retrieval signal for
   comparing arms, because P@3's ceiling varies with how many
