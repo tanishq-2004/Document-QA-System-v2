@@ -1,12 +1,27 @@
 # Document QA System
+### Hybrid Retrieval-Augmented Generation with Evaluation, Caching and LLM Guardrails
 
-[![Live Demo](https://img.shields.io/badge/%F0%9F%A4%97%20Live%20Demo-Hugging%20Face%20Spaces-blue)](https://huggingface.co/spaces/Skywalker67/Document-QA-System)
-[![Python](https://img.shields.io/badge/Python-3.11+-blue)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-green)](https://fastapi.tiangolo.com/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-Frontend-red)](https://streamlit.io/)
-[![FAISS](https://img.shields.io/badge/FAISS-Vector%20Store-blueviolet)](https://github.com/facebookresearch/faiss)
-[![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED)](https://www.docker.com/)
-[![GitHub](https://img.shields.io/badge/Code-GitHub-black)](https://github.com/tanishq-2004/Document-QA-System-v2)
+<p align="center">
+  A document-grounded question-answering system that combines semantic search, keyword retrieval, cross-encoder reranking and LLM generation to produce answers with source citations.
+</p>
+
+<p align="center">
+  <a href="https://huggingface.co/spaces/Skywalker67/Document-QA-System">Live Demo</a> •
+  <a href="#architecture">Architecture</a> •
+  <a href="#key-results">Key Results</a> •
+  <a href="#installation-and-setup">Installation</a>
+</p>
+
+<p align="center">
+  <a href="https://huggingface.co/spaces/Skywalker67/Document-QA-System"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Live%20Demo-Hugging%20Face%20Spaces-blue" alt="Live Demo"></a>
+  <img src="https://img.shields.io/badge/Python-3.11+-blue" alt="Python">
+  <img src="https://img.shields.io/badge/FastAPI-Backend-green" alt="FastAPI">
+  <img src="https://img.shields.io/badge/Streamlit-Frontend-red" alt="Streamlit">
+  <img src="https://img.shields.io/badge/FAISS-Vector%20Store-blueviolet" alt="FAISS">
+  <img src="https://img.shields.io/badge/Docker-Containerized-2496ED" alt="Docker">
+  <img src="https://img.shields.io/badge/Tests-105%20passing-brightgreen" alt="Tests">
+  <img src="https://img.shields.io/badge/License-MIT-green" alt="License">
+</p>
 
 A Retrieval-Augmented Generation (RAG) system that answers questions **grounded strictly in your own documents** — upload PDFs, DOCX or text, ask in plain language, and get an answer with the exact source chunk cited. It does not answer from the model's memory; if the answer is not in the documents, it refuses.
 
@@ -63,15 +78,28 @@ All numbers are from real runs. Full evidence: `eval/results_*.json` in this rep
 ## Architecture
 
 ```mermaid
-flowchart LR
-    A[Upload PDF / DOCX / TXT] --> B[Chunk<br/>500 chars, 50 overlap]
-    B --> C[Embed<br/>all-MiniLM-L6-v2, 384-dim]
-    C --> D[FAISS index<br/>+ BM25 index]
-    D --> E[Question]
-    E --> F[Hybrid retrieval<br/>FAISS top-10 + BM25 top-10<br/>RRF fuse, k=60]
-    F --> G[Cross-encoder rerank<br/>ms-marco-MiniLM-L-6-v2<br/>top 3]
-    G --> H[Groq LLM<br/>gpt-oss-20b, grounded prompt]
-    H --> I[Answer + inline citations<br/>+ sources + timings]
+flowchart TD
+    A[Upload PDF / DOCX / TXT] --> B[Text Extraction]
+    B --> C[Chunking: 500 / 50]
+    C --> D[Embedding Generation]
+    D --> E[FAISS Vector Index]
+    C --> F[BM25 Index]
+
+    G[User Question] --> H{Answer Cache}
+    H -->|Cache Hit| Z[Cached Answer]
+    H -->|Cache Miss| I[FAISS Retrieval]
+    H -->|Cache Miss| J[BM25 Retrieval]
+
+    I --> K[Reciprocal Rank Fusion]
+    J --> K
+    K --> L[Top 10 Candidates]
+    L --> M[Cross-Encoder Reranking]
+    M --> N[Top 3 Relevant Chunks]
+    N --> O[Relevance Check]
+    O --> P[Groq LLM]
+    P --> Q[Post-generation Guardrails]
+    Q --> R[Inline Citations]
+    R --> S[Answer + Sources + Timings]
 ```
 
 | Stage | What happens | Output | Typical cost |
@@ -182,6 +210,21 @@ Streamlit serves on 7860 (Hugging Face Docker Spaces route external traffic ther
 
 `POST /api/query` takes `{"question", "groq_api_key"?, "rerank"?, "retrieval"?}` and returns the answer, sources with chunk ids, per-stage timings (`retrieval_ms`, `rerank_ms`, `generation_ms`, `bm25_ms`), `cached`, `injection_flagged`, `refused`, `citations` and `standalone_question` (when a follow-up was rewritten). `rerank: false` disables re-ranking for that query; `"retrieval": "dense"` uses FAISS alone. A visitor's sidebar Groq key overrides the server key for that session.
 
+### Example query
+
+```http
+POST /api/query
+Content-Type: application/json
+```
+
+```json
+{
+  "question": "What is the main topic of this document?",
+  "rerank": true,
+  "retrieval": "hybrid"
+}
+```
+
 ## Project structure
 
 ```text
@@ -215,6 +258,28 @@ Document-QA-System/
 └── screenshots/
 ```
 
+## Testing
+
+Run the unit test suite:
+
+```bash
+pytest -v
+```
+
+The test suite contains **105 tests** covering:
+
+- Text extraction and chunking helpers.
+- Guardrail validation.
+- BM25 and RRF ranking.
+- Reranking fallback and duplicate filtering.
+- Document cache behaviour (manifest, stale chunks).
+- Answer cache behaviour (keys, FIFO eviction, disable switch).
+- Inline citation matching.
+- Multi-turn conversation handling.
+- Metrics-summary consistency against the results files.
+
+The tests use lightweight test doubles where appropriate and do not require loading any ML models.
+
 ## Limitations and future work
 
 - **False refusals:** the 0.0 relevance threshold is too strict for paraphrased questions — 1 false refusal in 20 at 500 docs (correct chunk ranked #1, score −2.03). Tuning it needs a full re-eval.
@@ -222,6 +287,7 @@ Document-QA-System/
 - **Groq free tier is the bottleneck:** 200k tokens/day; it contaminated the 500-doc answer numbers and caps heavy use.
 - **No auth on the endpoints:** the public demo accepts uploads and resets from anyone — fine for a demo, not for production.
 - **The re-ranker dominates retrieval** (~470–597 ms of a ~610 ms retrieval-only query), and every upload rewrites the whole FAISS index, so index time grows with corpus size.
+- **The answer cache and the rate limit are in-memory and process-local** — a restart clears them, and two processes do not share them.
 - **Two empty answers** were observed once on the live demo (Groq returned 200 with empty content); the cause is unknown and they self-resolved on re-ask.
 
 Future work (only items not already declined): Corrective RAG, multi-hop questions, parent-document retrieval, incremental indexing, and a BGE embedding swap with a full re-eval.
