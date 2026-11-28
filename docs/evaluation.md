@@ -87,13 +87,13 @@ differences are the arms, not the questions. The experiments are the
 (100 / 200 / 500 SQuAD docs), and the bigger-document test (100 docs
 of at least 1 KB, retrieval-only).
 
-| Docs | Chunks | Index time | Hit@3 dense / reranked |
-|---:|---:|---:|---:|
-| 7 | 21 | — | 1.0 / 1.0 |
-| 100 | 218 | 22.2 s | 1.0 / 1.0 |
-| 200 | 437 | 23.7 s | 1.0 / 1.0 |
-| 500 | 1,109 | 67.5 s* | 0.90 / 1.0 |
-| 100 (≥1 KB docs) | 336 | 32.3 s | 1.0 / 1.0 |
+| Docs | Chunks | Index time | P@3 dense / dense+rerank / hybrid / hybrid+rerank | Hit@3 dense / reranked |
+|---:|---:|---:|---|---:|
+| 7 | 21 | — | 0.351 / 0.351 / 0.351 / 0.351 | 1.0 / 1.0 |
+| 100 | 218 | 22.2 s | 0.333 / 0.333 / 0.333 / 0.333 | 1.0 / 1.0 |
+| 200 | 437 | 23.7 s | 0.333 / 0.333 / 0.333 / 0.333 | 1.0 / 1.0 |
+| 500 | 1,109 | 67.5 s* | 0.300 / 0.333 / 0.316 / 0.333 | 0.90 / 1.0 |
+| 100 (≥1 KB docs) | 336 | 32.3 s | 0.333 / 0.350 / 0.333 / 0.333 | 1.0 / 1.0 |
 
 \* 500-doc index time measured twice: 67.5 s and 140.7 s (see below).
 

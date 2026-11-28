@@ -54,6 +54,7 @@ All numbers are from real runs. Full evidence: `eval/results_*.json` in this rep
 | Metric | Measured value |
 |---|---|
 | Hit@3 | **1.0** — 7-doc eval (all four arms), 100 and 200 docs, and hybrid+rerank at 500 docs (dense-only 0.90) |
+| Precision@3 | **0.351** (7-doc eval); **0.333** at 100 / 200 / 500 docs — see the P@3 note in [Evaluation](#evaluation) |
 | Answer correctness (token-F1) | **0.594** (100 docs) / **0.489** (200 docs) / **0.372** (500 docs, re-measured 29 Nov 2026), vs SQuAD reference answers |
 | Repeat-question latency | **~1,300 ms → 0.1 ms** (answer cache, no model call) |
 | Re-upload | **~2 ms**, ~98% faster than fresh indexing |
@@ -131,15 +132,15 @@ Other limits: uploads `.pdf` / `.txt` / `.docx` only, max 10 MB; uploaded filena
 
 The eval (`eval/eval.py`) resets the index, uploads the corpus, and asks each question in four arms — dense-only, dense+rerank, hybrid-only, hybrid+rerank — plus refusal and injection cases. Two corpora: a fixed 7-document eval set (27 questions) and public SQuAD v1.1 documents at 100 / 200 / 500 docs, plus a 100-document test with larger (≥1 KB) documents.
 
-| Docs | Chunks | Hit@3 dense / reranked |
-|---:|---:|---:|
-| 7 | 21 | 1.0 / 1.0 |
-| 100 | 218 | 1.0 / 1.0 |
-| 200 | 437 | 1.0 / 1.0 |
-| 500 | 1,109 | 0.90 / 1.0 |
-| 100 (≥1 KB docs) | 336 | 1.0 / 1.0 |
+| Docs | Chunks | P@3 dense / dense+rerank / hybrid / hybrid+rerank | Hit@3 dense / reranked |
+|---:|---:|---|---:|
+| 7 | 21 | 0.351 / 0.351 / 0.351 / 0.351 | 1.0 / 1.0 |
+| 100 | 218 | 0.333 / 0.333 / 0.333 / 0.333 | 1.0 / 1.0 |
+| 200 | 437 | 0.333 / 0.333 / 0.333 / 0.333 | 1.0 / 1.0 |
+| 500 | 1,109 | 0.300 / 0.333 / 0.316 / 0.333 | 0.90 / 1.0 |
+| 100 (≥1 KB docs) | 336 | 0.333 / 0.350 / 0.333 / 0.333 | 1.0 / 1.0 |
 
-Hit@3 is the headline retrieval signal. The precision@3 numbers behind the 11% claim below (0.300 → 0.333 at 500 docs) are in [docs/evaluation.md](docs/evaluation.md).
+**P@3 note:** ground truth is a set, not a single chunk. P@3 is capped at 0.333 only where every question has exactly one ground-truth chunk (the 100/200/500-doc tests). In the 7-doc eval, Q6 has two ground-truth chunks ("120 metres altitude" appears in chunks 1 and 2 through the 50-char overlap), scores 0.667, and lifts the mean to 0.351. In the 100-big test one question has three, so dense+rerank scores 0.350. Hit@3 is the cleaner signal for comparing arms.
 
 **Did hybrid help? Only at 500 docs, and only a little.** Below 500 docs every arm hits Hit@3 1.0 (ceiling effect). At 500 docs dense-only misses 2 of 20; hybrid recovers one, re-ranking recovers both — re-ranking alone improves precision@3 by **11%** (0.300 → 0.333).
 
