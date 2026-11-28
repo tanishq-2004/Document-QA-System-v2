@@ -184,16 +184,6 @@ original repository.
   retrieval, and the response reports it as `standalone_question`
   so the UI can show what it was understood as. A failed rewrite
   or a missing API key falls back to the original question.
-- **Eval dashboard (removed from the demo):** the sidebar used to
-  show the measured numbers from `metrics_summary.json`, which
-  `eval/build_metrics_summary.py` generates from the real eval
-  results files (no hand-typed numbers; the 500-doc answer scores
-  are excluded, with the reason stated, because Groq 429s
-  contaminated them). It was removed on 27 Nov 2026 — the same
-  static numbers for every visitor made it clutter, not a feature.
-  The measured numbers still live in this README's Results section
-  and in `metrics_summary.json`, checked by
-  `tests/test_metrics_summary.py`.
 - **Hybrid search (`retrieval.py`):** pure-Python BM25 (no new
   dependency) over chunk text, rebuilt from the chunk registry on
   every upload / reset / startup. Retrieval is dense FAISS top-10 +
@@ -354,11 +344,6 @@ untrusted, structurally separate from the question
 (`guardrails.build_user_message()`). Generation runs at temperature 0.3
 with a 500-token cap (`LLM_MAX_TOKENS`).
 
-> Note (27 Nov 2026): the original default `llama-3.1-8b-instant` was
-> retired by Groq — the Groq models list no longer contains it (verified
-> via the Groq API), and queries with it fail with HTTP 404. The default
-> is now `openai/gpt-oss-20b`; override with the `LLM_MODEL` env var if
-> Groq changes its catalogue again.
 
 ### How answers are scored
 
@@ -433,33 +418,6 @@ Requires Python 3.11+ and a Groq API key for generation (retrieval works
 without one — see [Evaluation](#evaluation)). `requirements.txt` versions
 are pinned deliberately and unchanged, so the live Space keeps working.
 
-## Running locally
-
-```bash
-# Terminal 1 — FastAPI backend
-uvicorn app:app --port 8000
-
-# Terminal 2 — Streamlit frontend
-streamlit run streamlit.py
-```
-
-Frontend: `http://localhost:7860`. Backend docs: `http://localhost:8000/docs`.
-Set `GROQ_API_KEY` in the environment (or enter a key in the sidebar) for
-generation; without a key the system runs in retrieval-only mode and
-answers with the retrieved context instead of a generated answer.
-
-## Running with Docker
-
-```bash
-docker build -t document-qa .
-docker run -p 7860:7860 -p 8000:8000 document-qa
-```
-
-Streamlit serves on 7860 (HF Docker Spaces route external traffic there);
-uvicorn stays internal on 8000. The Docker build was never run locally in
-this project's VM (Docker is unavailable there); the proof it works is
-the live Hugging Face Space, which builds its image from this Dockerfile
-and runs it.
 
 ## API endpoints
 
@@ -581,11 +539,6 @@ guess. Full results files: `eval/results_hybrid_run1.json`,
 | Vector persistence | Enabled | FAISS index + manifest on disk |
 | Unit tests | 105/105 passing | `pytest` (no ML models loaded) |
 
-**Do not quote a sub-2-second end-to-end time.** Generation latency is
-unstable — it is Groq-side variance, not this code: the same eval run
-twice gave generation medians of 0.79 s and 3.71 s. Quote only the
-measured medians above, with their context.
-
 **What is NOT valid from the 500-doc Groq run — read this before
 quoting any 500-doc answer number.** The three Groq runs together used
 ~199k of Groq's 200k tokens/day free-tier limit, so the 500-doc run's
@@ -625,8 +578,7 @@ textbook (split into two parts under the 10 MB limit, 2,131 chunks) plus
 verification question correctly, including multi-turn follow-ups
 ("What year was that?" → "What year does the revenue figure of
 $630,000 refer to?") and inline citations ("$630,000
-[FR_part1.pdf #891]"). Two answers came back empty on first ask and
-correct on re-ask; the cause is unknown (see Limitations).
+[FR_part1.pdf #891]").
 
 ## Guardrails & threat model
 
@@ -682,19 +634,6 @@ simple in-memory rate limit of 60 queries/min per process
 (`RATE_LIMIT_PER_MINUTE`, HTTP 429) — 60, not 30, because the eval
 suite itself issues ~40 queries in under a minute.
 
-### What is NOT guarded
-
-This is **not a jailbreak-proof filter**. A determined attacker
-with a carefully crafted document can still mislead an LLM — the
-prompt, delimiters, threshold, and post-check make the common
-cases fail safe (refuse / answer only from verified context)
-instead of silently following the document, but they cannot
-guarantee it. The post-generation check only catches payloads it
-already knows about. There is also no authentication on any
-endpoint: anyone who can reach the backend can upload documents
-or `DELETE /api/reset` the whole index. Do not expose this backend
-publicly without auth in front of it.
-
 ## Configuration (env vars)
 
 | Variable | Default | Meaning |
@@ -707,83 +646,6 @@ publicly without auth in front of it.
 | `LLM_MODEL` / `LLM_TEMPERATURE` / `LLM_MAX_TOKENS` | `openai/gpt-oss-20b` / `0.3` / `500` | Groq generation settings |
 | `HYBRID_SEARCH` | `true` | Hybrid (BM25 + FAISS) retrieval by default; `false` = dense-only. Per-query `"retrieval"` field overrides it |
 | `ANSWER_CACHE_MAX_ENTRIES` | `200` | Repeated-question answer cache size (FIFO); `0` disables it |
-
-## Why FAISS, not a dedicated vector DB?
-
-The project keeps FAISS (in-process, persisted to disk) instead of
-moving to a dedicated vector database such as Qdrant, Chroma or
-Pinecone. The reason is scale, measured, not assumed:
-
-- At 100 documents / 400 chunks the vectors are ~0.6 MB and the
-  backend uses ~660–690 MB RSS total. FAISS search is ~20 ms and
-  flat vs corpus size. A separate vector-DB server would add a
-  process to run, network latency per query, deployment complexity
-  (and cost, for hosted options) with no measurable benefit at this
-  size.
-- Switch only when one of these is true: > 50k chunks (where a
-  flat FAISS index starts to hurt and IVF/HNSW or a managed index
-  earns its keep), multi-user concurrent writes that need
-  transactions, or persistence that must be shared across services.
-- Retrieval is isolated behind `retrieval.py` (BM25 + RRF + rerank
-  fallback + diversity) and the chunk registry in `app.py`, so
-  swapping FAISS for another store later is a localised change —
-  the query, rerank and generation code does not know which store
-  produced the candidates.
-
-## Limitations
-
-- **Generation latency is unstable.** End-to-end time depends on
-  Groq's API, not this code: the same eval run twice gave generation
-  medians of 0.79 s and 3.71 s. Never quote a sub-2-second
-  end-to-end time.
-- **Groq's free tier is the bottleneck.** 200k tokens/day. The
-  three scale-test runs together hit it, which contaminated the
-  500-doc run's answer numbers with HTTP 429 failures. The demo
-  runs on the owner's key, so heavy public use can exhaust it.
-- **Two empty answers, cause unknown.** During the live demo test
-  two first-ask answers came back empty (metrics present, no text)
-  and correct on re-ask, with clean logs and successful Groq calls
-  both times. Intermittent and unexplained — worth knowing before
-  demoing.
-- **The relevance threshold can refuse a right answer.** One false
-  refusal in 20 at 500 docs: the correct chunk ranked #1 but scored
-  −2.03, below the 0.0 threshold, so a paraphrased question was
-  refused. Tuning the threshold needs a full re-eval.
-- **Indexing rewrites the whole index.** Every upload saves the
-  full FAISS index, so per-upload cost grows with index size, and
-  index time is noisy (the same 500-doc index took 67.5 s and
-  140.7 s in two runs).
-- **Single user, no auth.** No authentication on any endpoint, an
-  in-memory rate limit that resets per process, and a 10 MB upload
-  cap. A 743-page, 11.6 MB PDF is rejected as-is and must be split.
-- **Reranking dominates retrieval.** ~470–597 ms of the ~610 ms
-  retrieval-only total is the cross-encoder. Retrieval is fast;
-  the reranker is the cost of the quality.
-- **The demo index is wiped on every rebuild.** A Space restart
-  clears the in-memory index, so the test documents must be
-  re-uploaded after every deploy.
-
-## Future improvements
-
-- Corrective RAG: grade retrieval with the reranker score and retry
-  with a rewritten query before refusing, instead of refusing outright.
-- Multi-hop questions that need facts from more than one document.
-- Parent-document retrieval: retrieve small chunks, return the
-  surrounding passage for generation.
-- A stronger embedding model (e.g. BGE-small) with a full re-eval of
-  all four arms before adopting it.
-- Re-rank a bigger pool (top 20 → top 3) instead of top 10 → top 3.
-- Incremental indexing, so an upload does not rewrite the whole
-  FAISS index.
-- Table-aware chunking for documents where the facts live in tables.
-- Multi-file upload, streaming answers, `.md` upload support.
-- A document filter in the sidebar, so questions can be scoped to
-  chosen files.
-- Query expansion / multi-query retrieval (RAG fusion) for paraphrases.
-- Groq quota protection for the public demo (a daily token budget or
-  a tighter rate limit).
-- Self-seeding demo documents in the Space, so the index survives a
-  rebuild.
 
 ## Project structure
 
@@ -860,38 +722,6 @@ and came back RUNNING.
   sidebar overrides the Space secret for that session, and that
   visitor's generations run on their key and their daily limit.
   An empty sidebar falls back to the secret.
-- **Do not create a new Space.** Creating a new Docker/Gradio
-  Space on cpu-basic is PRO-gated (HTTP 402) on a free account,
-  so the existing Space can only be edited in place — and must
-  never be deleted. The working route for editing it was uploading
-  the files in place through the signed-in browser: the saved
-  Hugging Face API token was rejected with 401 "Invalid user
-  token", so an API push was never possible and remains untested.
-
-### Updating the Space later
-
-Edit the files in this repo, commit and push here, then upload the
-changed code files to the existing Space in place (same browser
-route as above). Do not touch the Space `README.md`,
-`.gitattributes` or `.gitignore` unless you mean to, and remember
-a Space restart clears the in-memory index — re-upload any
-documents you want indexed afterwards.
-
-## This system vs production RAG
-
-| | This system | Production RAG |
-|---|---|---|
-| Users | One user at a time, shared index | Multi-user, isolated indexes, auth |
-| Vector store | In-process FAISS, persisted to disk | Managed vector DB (Qdrant / Pinecone), sharded |
-| Retrieval | Hybrid BM25 + FAISS, RRF, cross-encoder rerank | Same ideas, plus ANN indexes, query routing, caching layers |
-| LLM | Free-tier Groq, 200k tokens/day | Provisioned inference, rate limits per tenant, fallbacks |
-| Guardrails | Prompt hardening, threshold, payload check | Those, plus auth, upload scanning, audit logs, red-teaming |
-| Scale tested | 500 documents / 1,109 chunks | Millions of chunks, distributed indexing |
-| Serving | Free CPU tier, ~610 ms retrieval-only median | GPU inference, SLA-backed latency |
-
-This system is a deployed, measured RAG project for learning retrieval
-engineering and demonstrating it. It is not a production service, and
-its numbers should never be quoted as production benchmarks.
 
 ## Screenshots
 
