@@ -109,11 +109,14 @@ costs 2.0 ms (100 docs) → 9.9 ms (500 docs); FAISS stays ~12–14 ms
 flat; reranking dominates retrieval at ~470–550 ms.
 
 **Answer correctness (token-F1 vs the SQuAD reference, free, no LLM
-judge):** 0.594 at 100 docs, 0.489 at 200 docs (20 questions each, real
-generations). Exact-phrase hit was only 0.45 at both sizes even though
-the retrieved context contained the phrase 0.95 of the time — the model
-paraphrases instead of copying the span, so exact-phrase is too strict
-and token-F1 is the fairer number.
+judge):** 0.594 at 100 docs, 0.489 at 200 docs, 0.372 at 500 docs (20
+questions each, real generations). The 500-doc figure was re-measured
+29 Nov 2026 with fresh Groq tokens — the original 500-doc run's 0.069
+was contaminated by Groq 429 failures, so it is not quoted anywhere.
+Exact-phrase hit was only 0.45 at 100/200 docs and 0.55 at 500 docs
+even though the retrieved context contained the phrase 0.95–1.0 of the
+time — the model paraphrases instead of copying the span, so
+exact-phrase is too strict and token-F1 is the fairer number.
 
 ## Results
 
@@ -125,7 +128,7 @@ and token-F1 is the fairer number.
 | Retrieval-only total | 609.5 ms median / 753.9 ms p95 | 7-doc eval recheck, 27 Nov 2026 |
 | End-to-end with Groq generation | 3859.6 ms median | 100 docs / 400 chunks, Groq `openai/gpt-oss-20b` |
 | Scale tested | 500 docs / 1,109 chunks | Hit@3 1.0 hybrid+rerank vs 0.90 dense-only |
-| Answer correctness (token-F1) | 0.594 (100 docs) / 0.489 (200 docs) | SQuAD reference answers, free, no LLM judge |
+| Answer correctness (token-F1) | 0.594 (100 docs) / 0.489 (200 docs) / 0.372 (500 docs, re-measured 29 Nov 2026) | SQuAD reference answers, free, no LLM judge |
 | Chunking strategy | 500 chars / 50 overlap | Fixed config |
 | Vector persistence | Enabled | FAISS index + manifest on disk |
 | Unit tests | 112/112 passing | `pytest` (no ML models loaded) |

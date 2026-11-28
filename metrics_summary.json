@@ -5,10 +5,11 @@
     "eval/results_public_100.json",
     "eval/results_public_200.json",
     "eval/results_public_500.json",
+    "eval/results_public_500_remeasured.json",
     "doc-qa-measure/recheck_results_2026-11-27.json"
   ],
-  "generated_on": "2026-11-27",
-  "notes": "P@3 has a 0.333 ceiling with one right chunk per question, so Hit@3 is the real retrieval signal. 500-doc answer scores are excluded: Groq 429 failures contaminated them. End-to-end latency with live Groq generation varies a lot (0.79s vs 3.71s medians across runs), so only the retrieval-only median is shown as a stable latency.",
+  "generated_on": "2026-11-29",
+  "notes": "P@3 has a 0.333 ceiling with one right chunk per question, so Hit@3 is the real retrieval signal. 500-doc token-F1 was re-measured 29 Nov 2026 with fresh Groq tokens (the original run's 0.069 was 429-contaminated). End-to-end latency with live Groq generation varies a lot (0.79s vs 3.71s medians across runs), so only the retrieval-only median is shown as a stable latency.",
   "eval_7doc": {
     "questions": 27,
     "runs": 2,
@@ -59,9 +60,9 @@
       "precision_at_3_hybrid_reranked": 0.333,
       "hit_at_3_dense_only": 0.9,
       "hit_at_3_hybrid_reranked": 1,
-      "token_f1": null,
-      "token_f1_note": "excluded: Groq 429 contamination"
+      "token_f1": 0.372,
+      "token_f1_note": "re-measured 29 Nov 2026 with fresh Groq tokens; the original run's 0.069 was 429-contaminated"
     }
   ],
-  "unit_tests_passed": 105
+  "unit_tests_passed": 112
 }

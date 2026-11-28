@@ -54,7 +54,7 @@ All numbers are from real runs. Full evidence: `eval/results_*.json` in this rep
 | Metric | Measured value |
 |---|---|
 | Hit@3 | **1.0** — 7-doc eval (all four arms), 100 and 200 docs, and hybrid+rerank at 500 docs (dense-only 0.90) |
-| Answer correctness (token-F1) | **0.594** (100 docs) / **0.489** (200 docs), vs SQuAD reference answers |
+| Answer correctness (token-F1) | **0.594** (100 docs) / **0.489** (200 docs) / **0.372** (500 docs, re-measured 29 Nov 2026), vs SQuAD reference answers |
 | Repeat-question latency | **~1,300 ms → 0.1 ms** (answer cache, no model call) |
 | Re-upload | **~2 ms**, ~98% faster than fresh indexing |
 | FAISS retrieval | **~12–14 ms** median, flat from 7 to 500 docs |

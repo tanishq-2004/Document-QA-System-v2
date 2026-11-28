@@ -55,7 +55,10 @@ class TestMetricsSummary(unittest.TestCase):
         expected = [
             ("results_public_100.json", 0.594),
             ("results_public_200.json", 0.489),
-            ("results_public_500.json", None),  # excluded: contamination
+            # 500-doc token-F1 is from the re-measurement (see the
+            # next test); the corpus/retrieval figures are the
+            # original run's, which were clean.
+            ("results_public_500.json", 0.372),
         ]
         for (fname, token_f1), row in zip(expected, self.summary["scale_squad"]):
             pub = _load(fname)
@@ -72,11 +75,16 @@ class TestMetricsSummary(unittest.TestCase):
             )
             self.assertEqual(row["token_f1"], token_f1)
 
-    def test_500doc_answer_scores_excluded_not_zeroed(self):
+    def test_500doc_token_f1_is_the_remeasured_value(self):
         row500 = self.summary["scale_squad"][2]
-        self.assertIsNone(row500["token_f1"])
-        self.assertIn("429", row500["token_f1_note"])
-        # ...but its clean retrieval numbers are present.
+        remeasured = _load("results_public_500_remeasured.json")
+        self.assertTrue(remeasured["complete"])
+        self.assertEqual(
+            row500["token_f1"],
+            remeasured["answer_correctness"]["mean_token_f1_vs_reference"],
+        )
+        self.assertIn("re-measured", row500["token_f1_note"])
+        # ...and its clean retrieval numbers are still present.
         self.assertEqual(row500["hit_at_3_dense_only"], 0.9)
         self.assertEqual(row500["hit_at_3_hybrid_reranked"], 1)
 
