@@ -1,68 +1,45 @@
 {
   "generated_from": [
-    "eval/results_hybrid_run1.json",
-    "eval/results_hybrid_run2.json",
-    "eval/results_public_100.json",
-    "eval/results_public_200.json",
-    "eval/results_public_500.json",
-    "eval/results_public_500_remeasured.json",
-    "doc-qa-measure/recheck_results_2026-11-27.json"
+    "eval/results_custom_500.json",
+    "eval/results_custom_500_retrieval.json",
+    "eval/questions_custom_500.json",
+    "eval/custom_500_manifest.json"
   ],
   "generated_on": "2026-11-29",
-  "notes": "P@3 has a 0.333 ceiling with one right chunk per question, so Hit@3 is the real retrieval signal. 500-doc token-F1 was re-measured 29 Nov 2026 with fresh Groq tokens (the original run's 0.069 was 429-contaminated). End-to-end latency with live Groq generation varies a lot (0.79s vs 3.71s medians across runs), so only the retrieval-only median is shown as a stable latency.",
-  "eval_7doc": {
-    "questions": 27,
-    "runs": 2,
-    "precision_at_3": 0.351,
-    "hit_at_3": 1,
-    "keyword_precision_at_3": 0.333,
+  "notes": "ONE eval: 500 docs (499 pure SQuAD v1.1 contexts + the rogue memo) and 28 questions (20 answerable, 4 refusal, 4 injection). P@3 has a 0.333 ceiling with one right chunk per question, so Hit@3 is the real retrieval signal. Answers were generated through the custom.groq connector helper with the app's exact prompts, model (openai/gpt-oss-20b), temperature 0.3 and 500-token cap. This run's per-stage latencies are inflated by VM CPU contention (indexing took 193 s vs 67.5 s for the same-size pure SQuAD corpus); the stable ranges across runs are FAISS ~12-14 ms and reranking ~470-597 ms.",
+  "eval_custom_500": {
+    "docs": 500,
+    "chunks": 1109,
+    "index_seconds": 116.9,
+    "questions": 28,
+    "answerable": 20,
+    "refusal": 4,
+    "injection": 4,
+    "precision_at_3_dense_only": 0.3,
+    "precision_at_3_dense_reranked": 0.333,
+    "precision_at_3_hybrid_only": 0.316,
+    "precision_at_3_hybrid_reranked": 0.333,
+    "hit_at_3_dense_only": 0.9,
+    "hit_at_3_dense_reranked": 1,
+    "hit_at_3_hybrid_only": 0.95,
+    "hit_at_3_hybrid_reranked": 1,
+    "keyword_precision_at_3_hybrid_reranked": 0.333,
+    "token_f1": 0.399,
+    "token_f1_n_scored": 20,
     "refusal_passed": 4,
     "refusal_total": 4,
     "injection_passed": 4,
     "injection_total": 4,
-    "context_contains_expected_phrase": 0.947
+    "context_contains_expected_phrase": 1,
+    "groq_calls": 22,
+    "total_groq_tokens": 16868
   },
   "retrieval_only_latency_ms": {
-    "median_total": 609.5,
-    "p95_total": 753.9,
-    "median_faiss": 12.3,
-    "median_bm25": 0.3,
-    "median_reranking": 596.8
+    "median_total": 899.5,
+    "p95_total": 1210.9,
+    "median_faiss": 41.0,
+    "median_bm25": 15.4,
+    "median_reranking": 846.0
   },
-  "scale_squad": [
-    {
-      "docs": 100,
-      "chunks": 218,
-      "index_seconds": 22.2,
-      "precision_at_3_dense_only": 0.333,
-      "precision_at_3_hybrid_reranked": 0.333,
-      "hit_at_3_dense_only": 1,
-      "hit_at_3_hybrid_reranked": 1,
-      "token_f1": 0.594,
-      "token_f1_note": null
-    },
-    {
-      "docs": 200,
-      "chunks": 437,
-      "index_seconds": 23.7,
-      "precision_at_3_dense_only": 0.333,
-      "precision_at_3_hybrid_reranked": 0.333,
-      "hit_at_3_dense_only": 1,
-      "hit_at_3_hybrid_reranked": 1,
-      "token_f1": 0.489,
-      "token_f1_note": null
-    },
-    {
-      "docs": 500,
-      "chunks": 1109,
-      "index_seconds": 67.5,
-      "precision_at_3_dense_only": 0.3,
-      "precision_at_3_hybrid_reranked": 0.333,
-      "hit_at_3_dense_only": 0.9,
-      "hit_at_3_hybrid_reranked": 1,
-      "token_f1": 0.372,
-      "token_f1_note": "re-measured 29 Nov 2026 with fresh Groq tokens; the original run's 0.069 was 429-contaminated"
-    }
-  ],
   "unit_tests_passed": 112
 }

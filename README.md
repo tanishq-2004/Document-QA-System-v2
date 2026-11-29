@@ -39,12 +39,12 @@ All numbers are from real runs. Full evidence: `eval/results_*.json` in this rep
 
 | Metric | Measured value |
 |---|---|
-| Hit@3 | **1.0** — 7-doc eval (all four arms) and hybrid+rerank at 500 docs (dense-only 0.90) |
-| Precision@3 | **0.351** (7-doc eval); **0.333** at 500 docs — see the P@3 note in [Evaluation](#evaluation) |
-| Answer correctness (token-F1) | **0.372** (500 docs, re-measured 29 Nov 2026), vs SQuAD reference answers |
+| Hit@3 | **1.0** — hybrid+rerank at 500 docs (dense-only 0.90, hybrid-only 0.95) |
+| Precision@3 | **0.333** at 500 docs (hybrid+rerank; dense-only 0.300) — see the P@3 note in [Evaluation](#evaluation) |
+| Answer correctness (token-F1) | **0.399** (500 docs, measured 29 Nov 2026), vs SQuAD reference answers |
 | Repeat-question latency | **~1,300 ms → 0.1 ms** (answer cache, no model call) |
 | Re-upload | **~2 ms**, ~98% faster than fresh indexing |
-| FAISS retrieval | **~12–14 ms** median, flat from 7 to 500 docs |
+| FAISS retrieval | **~12–14 ms** median |
 | Re-ranking | **~470–597 ms** median — dominates retrieval time |
 | Scale tested | **500 docs / 1,109 chunks** |
 | Prompt injection / refusal | **4/4 blocked, 4/4 refused** |
@@ -130,32 +130,19 @@ These are application-level safeguards, not a guarantee against every possible p
 
 ## Evaluation
 
-The project includes two evaluation setups.
+One eval: 500 documents and 28 questions.
 
-### A. Controlled evaluation corpus
+The corpus is 499 clean SQuAD v1.1 document contexts plus one rogue memo — a fictional document planted with prompt-injection attacks (a direct instruction with a secret code, fake System/User turns, a planted false fact, and an exfiltration attempt). So some of the 500 are pure, and one has injections.
 
-A manually prepared corpus containing:
-
-- 7 documents.
-- 21 chunks.
-- 27 questions.
-- 19 answerable questions.
-- 4 refusal questions.
-- 4 prompt-injection questions.
-
-The corpus includes a rogue memo containing malicious instructions, fake system messages, planted false facts and exfiltration attempts.
-
-Results: Precision@3 0.351 and Hit@3 1.0 (identical across all four retrieval arms), 4/4 refusals and 4/4 injection attacks blocked.
-
-### B. Public scale evaluation
-
-The system was also tested on 500 SQuAD v1.1 document contexts.
+The 28 questions are 20 answerable SQuAD questions, 4 refusal questions (about topics absent from the corpus), and 4 prompt-injection questions targeting the rogue memo.
 
 | Docs | Chunks | P@3 dense / dense+rerank / hybrid / hybrid+rerank | Hit@3 dense / reranked |
 |---:|---:|---|---:|
 | 500 | 1,109 | 0.300 / 0.333 / 0.316 / 0.333 | 0.90 / 1.0 |
 
-**P@3 note:** ground truth is a set, not a single chunk. P@3 is capped at 0.333 only where every question has exactly one ground-truth chunk (the 500-doc test). In the 7-doc eval, Q6 has two ground-truth chunks ("120 metres altitude" appears in chunks 1 and 2 through the 50-char overlap), scores 0.667, and lifts the mean to 0.351. Hit@3 is the cleaner signal for comparing arms.
+Results: Precision@3 0.333 and Hit@3 1.0 (hybrid+reranked), answer correctness (token-F1) 0.399, 4/4 refusals and 4/4 injection attacks blocked.
+
+**P@3 note:** ground truth is a set, not a single chunk. P@3 is capped at 0.333 where every question has exactly one ground-truth chunk (this eval). Hit@3 is the cleaner signal for comparing arms.
 
 **Re-ranking is what measurably helps.** At 500 docs, dense-only misses 2 of 20; hybrid recovers one, re-ranking recovers both — re-ranking alone improves precision@3 by **11%** (0.300 → 0.333).
 

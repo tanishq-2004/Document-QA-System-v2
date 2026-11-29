@@ -40,7 +40,7 @@ lower distance means closer:
 `distance(q, d) = ||q - d||_2 = sqrt(Σ (q_i - d_i)^2)`
 
 The top 10 closest chunks are the dense candidates. FAISS search is
-~12–14 ms median and flat vs corpus size (measured from 7 to 500 docs).
+~12–14 ms median and flat vs corpus size.
 
 ## Keyword retrieval: BM25
 
@@ -115,12 +115,9 @@ with a 500-token cap (`LLM_MAX_TOKENS`).
   ground-truth chunks. Ground truth is a set, not a single chunk:
   usually one chunk per question, but when the expected phrase sits in
   two overlapping chunks (the 50-char chunk overlap), both count. So
-  P@3 is capped at 0.333 only where every question has exactly one
-  ground-truth chunk — the 100/200/500-doc SQuAD tests, which is why
-  those rows are 0.333. Where a question has more, P@3 goes above it:
-  in the 7-doc eval, Q6 ("maximum altitude for flying the Kestrel K-7")
-  has two ground-truth chunks ("120 metres altitude" appears in chunks
-  1 and 2), scores 0.667, and lifts the mean to 0.351.
+  P@3 is capped at 0.333 where every question has exactly one
+  ground-truth chunk — which holds for this eval, so the rows top out
+  at 0.333.
 - **Hit@3:** 1 if any ground-truth chunk is in the top 3, else 0,
   averaged over questions. This is the cleaner retrieval signal for
   comparing arms, because P@3's ceiling varies with how many
