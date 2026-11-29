@@ -95,7 +95,7 @@ flowchart TD
 | Chunking | 500 characters, 50 overlap | Document chunks | — |
 | Embedding | all-MiniLM-L6-v2 | 384-dimensional vectors | — |
 | Dense search | FAISS | Top 10 chunks | ~12–14 ms |
-| Keyword search | BM25 | Top 10 chunks | 0.3–9.9 ms |
+| Keyword search | BM25 (inverted index) | Top 10 chunks | ~0.8 ms |
 | Fusion | Reciprocal Rank Fusion, k=60 | Combined top 10 | Negligible |
 | Reranking | Cross-Encoder | Top 3 chunks | ~470–597 ms |
 | Generation | Groq-hosted LLM | Grounded answer | Varies (Groq-side) |
@@ -105,7 +105,7 @@ The full mathematics (L2, BM25, RRF formulas), the per-query flow, what is built
 ## Retrieval methodology
 
 - **Dense (FAISS):** each chunk is a 384-dim vector; the question is embedded the same way and the 10 closest chunks by Euclidean (L2) distance are the dense candidates. Fast and flat vs corpus size, but it can miss exact numbers and rare terms.
-- **Keyword (BM25):** pure-Python Okapi BM25 over chunk text scores exact term overlap, which is what catches numbers, names and rare terms dense retrieval misses.
+- **Keyword (BM25):** pure-Python Okapi BM25 over chunk text scores exact term overlap, which is what catches numbers, names and rare terms dense retrieval misses. An inverted index and precomputed term frequencies mean only chunks sharing a query term are scored, and the index rebuilds lazily — only on the first query after an upload — instead of on every upload. Scores are unchanged.
 - **Fusion (RRF):** the two top-10 lists are merged by rank position only, so L2 distances and BM25 scores are never compared directly. A chunk ranked #1 in both lists scores highest. `HYBRID_SEARCH=false` or `"retrieval": "dense"` skips BM25.
 - **Re-ranking:** a cross-encoder reads each (question, chunk) pair jointly and scores relevance directly — more accurate than comparing vectors, and the slowest stage. The top 3 survive, with near-duplicates dropped.
 
