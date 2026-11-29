@@ -53,6 +53,11 @@ vectorstore = None
 chunk_registry = {}
 manifest = cache_manifest.load_manifest(MANIFEST_PATH)
 bm25_index = retrieval.BM25Index([])
+# True once the registry has changed since the BM25 index was last
+# built (upload / reset). The index is rebuilt lazily on the next
+# hybrid query instead of on every upload, so uploads do not pay a
+# full BM25 rebuild over all chunks.
+bm25_stale = False
 
 
 def _save_manifest():
@@ -60,8 +65,14 @@ def _save_manifest():
 
 
 def _rebuild_bm25():
-    global bm25_index
+    global bm25_index, bm25_stale
     bm25_index = retrieval.BM25Index(list(chunk_registry.values()))
+    bm25_stale = False
+
+
+def _mark_bm25_stale():
+    global bm25_stale
+    bm25_stale = True
 
 
 def _rebuild_index_from_registry():
@@ -375,7 +386,7 @@ async def upload_document(
         for key in old_keys:
             chunk_registry.pop(key, None)
         _rebuild_index_from_registry()
-        _rebuild_bm25()
+        _mark_bm25_stale()
         logger.info(
             "replaced %s: removed %d stale chunks",
             safe_name, len(old_keys),
@@ -423,7 +434,7 @@ async def upload_document(
 
     for chunk in chunks:
         chunk_registry[retrieval.chunk_key(chunk)] = chunk
-    _rebuild_bm25()
+    _mark_bm25_stale()
 
     manifest[safe_name] = cache_manifest.manifest_entry(
         file_hash, len(chunks)
@@ -609,12 +620,18 @@ def query_documents(data: dict):
     t_dense = time.perf_counter()
 
     bm25_ms = 0.0
+    if use_hybrid and bm25_stale:
+        # Lazy rebuild: the registry changed since the BM25 index was
+        # last built (upload / reset). Rebuild now, before the search,
+        # so the first query after uploads sees the fresh index.
+        _rebuild_bm25()
     if use_hybrid and bm25_index.n > 0:
+        t_bm25 = time.perf_counter()
         bm25_hits = bm25_index.search(question, k=10)
         bm25_keys = [
             retrieval.chunk_key(bm25_index.docs[i]) for i, _ in bm25_hits
         ]
-        bm25_ms = (time.perf_counter() - t_dense) * 1000
+        bm25_ms = (time.perf_counter() - t_bm25) * 1000
         fused = retrieval.rrf_fuse([dense_keys, bm25_keys])
         candidates = []
         for key, rrf_score in fused[:10]:
@@ -917,7 +934,7 @@ def reset_index():
     # reset index would still claim files are cached.
     chunk_registry.clear()
     manifest.clear()
-    _rebuild_bm25()
+    _mark_bm25_stale()
 
     if os.path.exists(VECTOR_STORE_PATH):
 

@@ -7,10 +7,13 @@ loading any ML model. app.py imports from here.
 
 Design
 -------
-* BM25 (Okapi, k1=1.5, b=0.75) over chunk text. The index is rebuilt
-  from the in-memory chunk registry whenever the registry changes
-  (upload / reset / startup) — at our scale (400 chunks) that is
-  milliseconds, and it keeps BM25 and FAISS in sync by construction.
+* BM25 (Okapi, k1=1.5, b=0.75) over chunk text, with an inverted
+  index and precomputed per-doc term frequencies, so scoring only
+  visits docs that share a query term. The index is rebuilt from the
+  in-memory chunk registry lazily — app.py marks it stale on upload
+  / reset and rebuilds it on the next hybrid query — which keeps
+  BM25 and FAISS in sync by construction without paying a rebuild
+  on every upload.
 * Retrieval: dense FAISS top-10 + BM25 top-10, fused with Reciprocal
   Rank Fusion (RRF, k=60), take the top-10 fused, then the
   cross-encoder reranks to the top 3. RRF needs only rank order, so
@@ -77,7 +80,17 @@ def chunk_text(doc):
 
 
 class BM25Index:
-    """Okapi BM25 over a list of chunks. Empty index scores nothing."""
+    """Okapi BM25 over a list of chunks. Empty index scores nothing.
+
+    Speed: the index precomputes per-doc term frequencies and an
+    inverted index (term -> doc indices containing it), so ``scores``
+    only visits docs that share at least one query term instead of
+    scanning every chunk and rebuilding each chunk's term frequencies
+    on every query. The scores are exactly the same BM25 formula as
+    before (same k1/b, same Robertson idf with the 0 floor); only the
+    work skipped is work that could not change a score — a doc with
+    no query term always scores 0.0.
+    """
 
     def __init__(self, docs):
         self.docs = list(docs)
@@ -95,6 +108,20 @@ class BM25Index:
             t: max(0.0, math.log(1 + (self.n - d + 0.5) / (d + 0.5)))
             for t, d in df.items()
         }
+        # Per-doc term frequencies, built once here instead of rebuilt
+        # for every doc on every query.
+        self.doc_tf = []
+        for tokens in self.doc_tokens:
+            tf = {}
+            for t in tokens:
+                tf[t] = tf.get(t, 0) + 1
+            self.doc_tf.append(tf)
+        # Inverted index: term -> sorted list of doc indices that
+        # contain it. Lets scores() visit only candidate docs.
+        self.postings = {}
+        for i, tf in enumerate(self.doc_tf):
+            for t in tf:
+                self.postings.setdefault(t, []).append(i)
 
     def scores(self, query):
         """BM25 score per doc index, in doc order."""
@@ -102,15 +129,22 @@ class BM25Index:
             return []
         q_tokens = tokenize(query)
         out = [0.0] * self.n
-        for i, tokens in enumerate(self.doc_tokens):
-            if not tokens or not self.avgdl:
-                continue
-            tf = {}
-            for t in tokens:
-                tf[t] = tf.get(t, 0) + 1
+        if not self.avgdl:
+            return out
+        q_terms = set(q_tokens)
+        # Candidate docs: the union of the postings lists for the
+        # query terms. Every other doc shares no query term, so its
+        # score is 0.0 exactly as the full scan would compute.
+        candidates = set()
+        for t in q_terms:
+            postings = self.postings.get(t)
+            if postings:
+                candidates.update(postings)
+        for i in candidates:
+            tf = self.doc_tf[i]
             dl = self.doc_len[i]
             s = 0.0
-            for t in set(q_tokens):
+            for t in q_terms:
                 if t not in tf or t not in self.idf:
                     continue
                 f = tf[t]
