@@ -131,15 +131,15 @@ flowchart TD
 
 ### Retrieval pipeline
 
-| Stage | Implementation | Output |
-|---|---|---|
-| Chunking | 500 characters, 50 overlap | Document chunks |
-| Embedding | all-MiniLM-L6-v2 | 384-dimensional vectors |
-| Dense search | FAISS | Top 10 chunks |
-| Keyword search | BM25 | Top 10 chunks |
-| Fusion | Reciprocal Rank Fusion, k=60 | Combined top 10 |
-| Reranking | Cross-Encoder | Top 3 chunks |
-| Generation | Groq-hosted LLM | Grounded answer |
+| Stage | Implementation | Output | Typical time |
+|---|---|---|---|
+| Chunking | 500 characters, 50 overlap | Document chunks | — |
+| Embedding | all-MiniLM-L6-v2 | 384-dimensional vectors | — |
+| Dense search | FAISS | Top 10 chunks | ~12–14 ms |
+| Keyword search | BM25 | Top 10 chunks | 0.3–9.9 ms |
+| Fusion | Reciprocal Rank Fusion, k=60 | Combined top 10 | Negligible |
+| Reranking | Cross-Encoder | Top 3 chunks | ~470–597 ms |
+| Generation | Groq-hosted LLM | Grounded answer | Varies (Groq-side) |
 
 The full mathematics (L2, BM25, RRF formulas), the per-query flow, what is built here vs library code, and the FAISS decision live in [docs/architecture.md](docs/architecture.md).
 
