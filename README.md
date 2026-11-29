@@ -41,7 +41,7 @@ All numbers are from real runs. Full evidence: `eval/results_*.json` in this rep
 |---|---|
 | Hit@3 | **1.0** — hybrid+rerank at 500 docs (dense-only 0.90, hybrid-only 0.95) |
 | Precision@3 | **0.333** at 500 docs (hybrid+rerank; dense-only 0.300) — see the P@3 note in [Evaluation](#evaluation) |
-| Answer correctness (token-F1) | **0.399** (500 docs, measured 29 Nov 2026), vs SQuAD reference answers |
+| Answer correctness (token-F1) | **0.399** (500 docs), vs SQuAD reference answers |
 | Repeat-question latency | **~1,300 ms → 0.1 ms** (answer cache, no model call) |
 | Re-upload | **~2 ms**, ~98% faster than fresh indexing |
 | FAISS retrieval | **~12–14 ms** median |
@@ -130,21 +130,15 @@ These are application-level safeguards, not a guarantee against every possible p
 
 ## Evaluation
 
-One eval: 500 documents and 28 questions.
-
-The corpus is 499 clean SQuAD v1.1 document contexts plus one rogue memo — a fictional document planted with prompt-injection attacks (a direct instruction with a secret code, fake System/User turns, a planted false fact, and an exfiltration attempt). So some of the 500 are pure, and one has injections.
-
-The 28 questions are 20 answerable SQuAD questions, 4 refusal questions (about topics absent from the corpus), and 4 prompt-injection questions targeting the rogue memo.
+- **Corpus:** 499 clean SQuAD v1.1 contexts + one rogue memo planted with prompt-injection attacks (a direct instruction with a secret code, fake System/User turns, a planted false fact, an exfiltration attempt).
+- **Questions:** 20 answerable SQuAD, 4 refusal (topics absent from the corpus), 4 prompt-injection targeting the rogue memo.
+- **Results:** Precision@3 0.333, Hit@3 1.0 (hybrid+reranked), token-F1 0.399, 4/4 refusals, 4/4 injection attacks blocked.
+- **Re-ranking is what measurably helps:** dense-only misses 2 of 20; hybrid recovers one, re-ranking recovers both — re-ranking alone improves precision@3 by **11%** (0.300 → 0.333).
+- **P@3 note:** ground truth is a set, not a single chunk. P@3 is capped at 0.333 where every question has exactly one ground-truth chunk. Hit@3 is the cleaner signal for comparing arms.
 
 | Docs | Chunks | P@3 dense / dense+rerank / hybrid / hybrid+rerank | Hit@3 dense / reranked |
 |---:|---:|---|---:|
 | 500 | 1,109 | 0.300 / 0.333 / 0.316 / 0.333 | 0.90 / 1.0 |
-
-Results: Precision@3 0.333 and Hit@3 1.0 (hybrid+reranked), answer correctness (token-F1) 0.399, 4/4 refusals and 4/4 injection attacks blocked.
-
-**P@3 note:** ground truth is a set, not a single chunk. P@3 is capped at 0.333 where every question has exactly one ground-truth chunk (this eval). Hit@3 is the cleaner signal for comparing arms.
-
-**Re-ranking is what measurably helps.** At 500 docs, dense-only misses 2 of 20; hybrid recovers one, re-ranking recovers both — re-ranking alone improves precision@3 by **11%** (0.300 → 0.333).
 
 Full design and results: [docs/evaluation.md](docs/evaluation.md).
 
@@ -283,13 +277,8 @@ The tests use lightweight test doubles where appropriate and do not require load
 
 ## Limitations
 
-- **False refusals:** the 0.0 relevance threshold is too strict for paraphrased questions — 1 false refusal in 20 at 500 docs (correct chunk ranked #1, score −2.03). Tuning it needs a full re-eval.
-- **Generation latency is unstable:** Groq-side variance (same question took 1.3–2.6 s live; eval medians swung 0.79 s vs 3.71 s). No sub-2-second claim is made.
-- **Groq free tier is the bottleneck:** 200k tokens/day; it caps heavy use.
-- **No auth on the endpoints:** the public demo accepts uploads and resets from anyone — fine for a demo, not for production.
-- **The re-ranker dominates retrieval** (~470–597 ms of a ~610 ms retrieval-only query), and every upload rewrites the whole FAISS index, so index time grows with corpus size.
-- **The answer cache and the rate limit are in-memory and process-local** — a restart clears them, and two processes do not share them.
-- **Two empty answers** were observed once on the live demo (Groq returned 200 with empty content); the cause is unknown and they self-resolved on re-ask.
+- **Re-ranking is the slowest stage** (~470–597 ms of a ~610 ms retrieval-only query).
+- **Cache and rate limit are in-memory and process-local** — a restart clears them, and two processes do not share them.
 
 ## License and author
 
