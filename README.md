@@ -52,55 +52,14 @@ All numbers are from real runs. Full evidence: `eval/results_*.json` in this rep
 
 ## Features
 
-### Document Processing
-
-- Upload PDF, DOCX and TXT files.
-- Split documents into 500-character chunks with 50-character overlap.
-- Generate embeddings using all-MiniLM-L6-v2.
-- Store document vectors in FAISS.
-- Persist the vector index and document manifest.
-
-### Hybrid Retrieval
-
-- Dense retrieval using FAISS.
-- Keyword retrieval using a custom BM25 implementation.
-- Reciprocal Rank Fusion to combine ranked results.
-- Cross-Encoder reranking using ms-marco-MiniLM-L-6-v2.
-- Near-duplicate chunk filtering.
-- Fallback to retrieval order if reranking fails.
-
-### Grounded Answer Generation
-
-- Generate responses using openai/gpt-oss-20b through Groq.
-- Supply the top three retrieved chunks as context.
-- Include inline source citations with file and chunk identifiers.
-- Refuse questions unsupported by the retrieved documents.
-- Support multi-turn follow-up questions.
-
-### Caching and Performance
-
-- SHA-256-based file identification.
-- Manifest-based document caching.
-- Removal of stale chunks when an uploaded file changes.
-- FIFO answer cache with a configurable capacity of 200 entries.
-- Per-stage timing for retrieval, reranking, BM25 and generation.
-
-### LLM Guardrails
-
-- Treat uploaded documents as untrusted input.
-- Separate document context from the user's question.
-- Detect known malicious payloads in generated responses.
-- Apply a relevance threshold before generation.
-- Validate upload types and file sizes.
-- Limit question length and query frequency.
-
-### Evaluation
-
-- Four retrieval arms, refusal and injection cases, groundedness and token-F1, run against a fixed corpus and public SQuAD documents.
-
-### Deployment
-
-- Dockerized — the same image runs anywhere Docker runs; the live demo is a Hugging Face Docker Space.
+- **Hybrid search** — dense FAISS top-10 + keyword BM25 top-10, fused with Reciprocal Rank Fusion (k=60), then cross-encoder re-ranking to top 3.
+- **Re-ranking safeguards** — falls back to retrieval order if the re-ranker errors (never a 500), drops near-duplicate chunks, and refuses when the best chunk scores below the relevance threshold.
+- **Two-level caching** — an answer cache for repeated questions (FIFO, 200 entries) and a manifest-based document cache that drops stale chunks when an edited file is re-uploaded.
+- **Inline citations** — every answer sentence is matched to the chunk it came from by word overlap and cited as `[file #chunk]`; a sentence with no strong match gets no marker.
+- **Multi-turn follow-ups** — the last 3 turns are sent with each question; a follow-up like "What year was that?" is rewritten as a standalone question and shown as "Interpreted as:".
+- **Guardrails** — hardened system prompt (documents are untrusted data), relevance-threshold refusal, post-generation injection check, upload type/size limits, rate limiting.
+- **Evaluation harness** — four retrieval arms, refusal and injection cases, groundedness and token-F1, run against a fixed corpus and public SQuAD documents.
+- **Dockerized** — the same image runs anywhere Docker runs; the live demo is a Hugging Face Docker Space.
 
 ## Architecture
 
