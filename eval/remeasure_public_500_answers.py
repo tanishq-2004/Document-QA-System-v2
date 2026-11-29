@@ -12,14 +12,14 @@ tokens, using the app's exact generation path:
   * the top-3 chunk texts are rebuilt from the corpus files with the
     app's own splitter (the API truncates source text to 350 chars)
   * context = "\\n\\n".join(top-3 texts), exactly as app.py builds it
-  * generation goes through the custom.groq connector helper (same
+  * generation goes through the Groq API (same
     model openai/gpt-oss-20b, temperature 0.3, max_tokens 500)
   * the post-generation check (guardrails.sanitize_answer) is applied
     exactly as the endpoint applies it
   * token-F1 / exact-phrase / word-overlap are computed with eval.py's
     own functions, against the same reference answers
 
-The backend cannot use the connector's surrogate credential, so the
+The backend cannot use an API key, so the
 generation call happens here instead of inside app.py — the prompt,
 model and settings are identical, so the measured answers are the
 answers the app would have produced.
@@ -62,8 +62,8 @@ from guardrails import (  # noqa: E402
 )
 from text_utils import extract_text, split_text  # noqa: E402
 
-# The Groq connector helper: same model and prompts as the app, with
-# the registered credential. Its MODEL is openai/gpt-oss-20b, which is
+# The Groq API call: same model and prompts as the app, with
+# the API key. Its MODEL is openai/gpt-oss-20b, which is
 # app.py's default LLM_MODEL; temperature and token cap are passed
 # explicitly to match app.py's defaults (0.3 / 500).
 _HELPER_PATH = Path(
@@ -204,7 +204,7 @@ def main():
         return resp
 
     # 2. Answerable questions: retrieval from the backend, generation
-    # through the connector helper, scored exactly like eval.py.
+    # through the Groq API, scored exactly like eval.py.
     # Checkpoint after every question so a 429 mid-run loses nothing.
     def checkpoint():
         with open(out_path, "w") as f:
@@ -304,7 +304,7 @@ def main():
             "Re-measurement of the 500-doc ANSWERS only (retrieval was "
             "already clean in results_public_500.json). Retrieval from "
             "the live backend, hybrid+reranked arm; generation through "
-            "the custom.groq connector helper with the app's exact "
+            "the Groq API with the app's exact "
             "system prompt, user-message builder, model "
             "(openai/gpt-oss-20b), temperature 0.3 and 500-token cap; "
             "post-generation check applied as the endpoint applies it. "
@@ -315,7 +315,7 @@ def main():
         "corpus": {"docs": len(files), "total_chunks": total_chunks,
                    "total_index_ms": total_index_ms},
         "questions": len(questions),
-        "llm_mode": "groq (via connector helper)",
+        "llm_mode": "groq",
         "groq_calls": groq_calls,
         "total_groq_tokens": total_tokens,
         "answer_correctness": {

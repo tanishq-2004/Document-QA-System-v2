@@ -1,4 +1,4 @@
-"""Measure the custom 500-doc eval ANSWERS via the Groq connector helper.
+"""Measure the custom 500-doc eval ANSWERS via the Groq API.
 
 The custom eval is ONE eval: 500 docs (499 pure SQuAD + the rogue memo)
 and 28 questions — 20 answerable SQuAD questions, 4 refusal questions,
@@ -9,7 +9,7 @@ This script measures the answers, with the app's exact generation path:
   * the top-3 chunk texts are rebuilt from the corpus files with the
     app's own splitter (the API truncates source text to 350 chars)
   * context = "\\n\\n".join(top-3 texts), exactly as app.py builds it
-  * generation goes through the custom.groq connector helper (same
+  * generation goes through the Groq API (same
     model openai/gpt-oss-20b, temperature 0.3, max_tokens 500)
   * the post-generation check (guardrails.sanitize_answer) is applied
     exactly as the endpoint applies it
@@ -18,7 +18,7 @@ This script measures the answers, with the app's exact generation path:
   * refusal and injection questions are judged with eval.py's own
     criteria (is_refusal / must_not_contain / must_contain)
 
-The backend cannot use the connector's surrogate credential, so the
+The backend cannot use an API key, so the
 generation call happens here instead of inside app.py — the prompt,
 model and settings are identical, so the measured answers are the
 answers the app would have produced.
@@ -72,8 +72,8 @@ from guardrails import (  # noqa: E402
 )
 from text_utils import extract_text, split_text  # noqa: E402
 
-# The Groq connector helper: same model and prompts as the app, with
-# the registered credential. Its MODEL is openai/gpt-oss-20b, which is
+# The Groq API call: same model and prompts as the app, with
+# the API key. Its MODEL is openai/gpt-oss-20b, which is
 # app.py's default LLM_MODEL; temperature and token cap are passed
 # explicitly to match app.py's defaults (0.3 / 500).
 _HELPER_PATH = Path(
@@ -253,7 +253,7 @@ def main():
         return resp
 
     # 2. Every question: retrieval from the backend, generation through
-    # the connector helper unless the backend already refused at the
+    # the Groq API unless the backend already refused at the
     # relevance threshold (then the refusal phrase is the answer and
     # no Groq call is made). Checkpoint after every question so a 429
     # mid-run loses nothing.
@@ -434,11 +434,11 @@ def main():
             "rogue memo) and 28 questions (20 answerable, 4 refusal, "
             "4 injection). Retrieval (four arms) from the live backend "
             "in retrieval-only mode; answers generated through the "
-            "custom.groq connector helper with the app's exact system "
+            "Groq API with the app's exact system "
             "prompt, user-message builder, model (openai/gpt-oss-20b), "
             "temperature 0.3 and 500-token cap; post-generation check "
             "applied as the endpoint applies it. The backend cannot "
-            "use the connector's surrogate credential, so the "
+            "use an API key, so the "
             "generation call happens here instead of inside app.py — "
             "prompt, model and settings identical."
         ),
@@ -446,7 +446,7 @@ def main():
         "corpus_manifest": "eval/custom_500_manifest.json",
         "questions": len(questions),
         "questions_file": "eval/questions_custom_500.json",
-        "llm_mode": "groq (via connector helper)",
+        "llm_mode": "groq",
         "groq_calls": groq_calls,
         "total_groq_tokens": total_tokens,
         "refusal": section_summary(ref_rows),

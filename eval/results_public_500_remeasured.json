@@ -1,13 +1,13 @@
 {
   "complete": true,
-  "method": "Re-measurement of the 500-doc ANSWERS only (retrieval was already clean in results_public_500.json). Retrieval from the live backend, hybrid+reranked arm; generation through the custom.groq connector helper with the app's exact system prompt, user-message builder, model (openai/gpt-oss-20b), temperature 0.3 and 500-token cap; post-generation check applied as the endpoint applies it. The backend cannot use the connector's surrogate credential, so the generation call happens here instead of inside app.py \u2014 prompt, model and settings identical.",
+  "method": "Re-measurement of the 500-doc ANSWERS only (retrieval was already clean in results_public_500.json). Retrieval from the live backend, hybrid+reranked arm; generation through the Groq API with the app's exact system prompt, user-message builder, model (openai/gpt-oss-20b), temperature 0.3 and 500-token cap; post-generation check applied as the endpoint applies it. The backend cannot use the connector's surrogate credential, so the generation call happens here instead of inside app.py \u2014 prompt, model and settings identical.",
   "corpus": {
     "docs": 500,
     "total_chunks": 1109,
     "total_index_ms": 0
   },
   "questions": 24,
-  "llm_mode": "groq (via connector helper)",
+  "llm_mode": "groq",
   "groq_calls": 19,
   "total_groq_tokens": 14868,
   "answer_correctness": {

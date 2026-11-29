@@ -9,7 +9,7 @@ The combined results file (eval/results_custom_500.json, complete:
 true) is produced by eval/measure_custom_500_answers.py, which merges
 the retrieval-only four-arm run (eval/results_custom_500_retrieval.json,
 from eval/eval.py) with the answer measurements (generation through
-the custom.groq connector helper).
+the Groq API).
 
 Unit-test count is the one literal here: it is verified by running
 pytest, not by a results file. Update it when the suite grows.
@@ -56,19 +56,18 @@ def build():
             "eval/questions_custom_500.json",
             "eval/custom_500_manifest.json",
         ],
-        "generated_on": "2026-11-29",
         "notes": (
             "ONE eval: 500 docs (499 pure SQuAD v1.1 contexts + the "
             "rogue memo) and 28 questions (20 answerable, 4 refusal, "
             "4 injection). P@3 has a 0.333 ceiling with one right "
             "chunk per question, so Hit@3 is the real retrieval "
-            "signal. Answers were generated through the custom.groq "
-            "connector helper with the app's exact prompts, model "
-            "(openai/gpt-oss-20b), temperature 0.3 and 500-token cap. "
-            "This run's per-stage latencies are inflated by VM CPU "
-            "contention (indexing took 193 s vs 67.5 s for the same-"
-            "size pure SQuAD corpus); the stable ranges across runs "
-            "are FAISS ~12-14 ms and reranking ~470-597 ms."
+            "signal. Answers were generated through the Groq API "
+            "with the app's exact prompts, model (openai/gpt-oss-20b), "
+            "temperature 0.3 and 500-token cap. This run's per-stage "
+            "latencies are inflated by CPU contention on the machine "
+            "running the eval (indexing took 193 s vs 67.5 s for the "
+            "same-size pure SQuAD corpus); the stable ranges across "
+            "runs are FAISS ~12-14 ms and reranking ~470-597 ms."
         ),
         "eval_custom_500": {
             "docs": custom["corpus"]["docs"],

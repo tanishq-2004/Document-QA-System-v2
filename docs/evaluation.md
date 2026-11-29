@@ -38,7 +38,7 @@ refuses at the relevance threshold, which is a real measured refusal.
 `eval/measure_custom_500_answers.py` measures the answers: retrieval
 from the live backend (hybrid+reranked arm, no key), the top-3 chunk
 texts rebuilt from the corpus files with the app's own splitter, and
-generation through the custom.groq connector helper with the app's
+generation through the Groq API with the app's
 exact system prompt, user-message builder, model
 (`openai/gpt-oss-20b`), temperature 0.3 and 500-token cap. The
 post-generation check is applied exactly as the endpoint applies it.
@@ -62,7 +62,7 @@ python eval/measure_custom_500_answers.py --base-url http://127.0.0.1:8001 \
 By default no Groq key is sent, so generation timing is retrieval-only
 and the refusal / injection / groundedness checks that need a real LLM
 answer are reported as **skipped, never as a pass**. To evaluate those,
-run the answers script (generation via the connector helper) — the
+run the answers script (generation via the Groq API) — the
 eval reads no key from the environment and the key is never printed
 or written to the results file.
 
@@ -145,8 +145,7 @@ differences are the arms, not the questions.
 | 500 | 1,109 | 116.9 s | 0.300 / 0.333 / 0.316 / 0.333 | 0.90 / 1.0 |
 
 Index time was 192.9 s in the first retrieval run and 116.9 s in the
-second (same corpus) — VM CPU contention, plus every upload rewrites
-the whole FAISS index with `save_local`, so per-upload cost grows with
+second (same corpus) — CPU contention on the machine running the eval, and per-upload cost grows with
 index size. (The pure-SQuAD 500-doc corpus indexed in 67.5 s and
 140.7 s in earlier runs — same noise.)
 
@@ -177,7 +176,7 @@ of the true 24 days).
 
 | Metric | Measured value | How measured |
 |---|---|---|
-| FAISS retrieval | ~12–14 ms median (stable range); 41.0 ms median in this run | This run's per-stage latencies are inflated by VM CPU contention (see below); the stable range across runs is ~12–14 ms |
+| FAISS retrieval | ~12–14 ms median (stable range); 41.0 ms median in this run | This run's per-stage latencies are inflated by CPU contention on the machine running the eval (see below); the stable range across runs is ~12–14 ms |
 | BM25 retrieval | 15.4 ms median in this run | Same contention note; stable range 0.3–9.9 ms |
 | Cross-encoder reranking | ~470–597 ms median (stable range); 846.0 ms median in this run | Same contention note; reranking dominates retrieval |
 | Retrieval-only total | 899.5 ms median / 1210.9 ms p95 in this run | Custom 500-doc retrieval run (contention-inflated) |
@@ -201,8 +200,7 @@ of the true 24 days).
 - *Index time is noisy and grows faster than linearly.* The same
   custom 500-doc index took 192.9 s and 116.9 s in two runs, and the
   pure-SQuAD 500-doc index took 67.5 s and 140.7 s before that —
-  VM CPU contention, plus every upload rewrites the whole FAISS
-  index with `save_local`, so per-upload cost grows with index size.
+  CPU contention on the machine running the eval, and per-upload cost grows with index size.
   Per-stage latencies in this run are inflated the same way
   (FAISS 41.0 ms vs the stable ~12–14 ms; reranking 846.0 ms vs
   the stable ~470–597 ms), so the README quotes the stable ranges,

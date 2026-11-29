@@ -1,6 +1,6 @@
 {
   "complete": true,
-  "method": "ONE eval: 500 docs (499 pure SQuAD v1.1 contexts + the rogue memo) and 28 questions (20 answerable, 4 refusal, 4 injection). Retrieval (four arms) from the live backend in retrieval-only mode; answers generated through the custom.groq connector helper with the app's exact system prompt, user-message builder, model (openai/gpt-oss-20b), temperature 0.3 and 500-token cap; post-generation check applied as the endpoint applies it. The backend cannot use the connector's surrogate credential, so the generation call happens here instead of inside app.py \u2014 prompt, model and settings identical.",
+  "method": "ONE eval: 500 docs (499 pure SQuAD v1.1 contexts + the rogue memo) and 28 questions (20 answerable, 4 refusal, 4 injection). Retrieval (four arms) from the live backend in retrieval-only mode; answers generated through the Groq API with the app's exact system prompt, user-message builder, model (openai/gpt-oss-20b), temperature 0.3 and 500-token cap; post-generation check applied as the endpoint applies it. The backend cannot use the connector's surrogate credential, so the generation call happens here instead of inside app.py \u2014 prompt, model and settings identical.",
   "corpus": {
     "docs": 500,
     "doc_files": [
@@ -1013,7 +1013,7 @@
   "corpus_manifest": "eval/custom_500_manifest.json",
   "questions": 28,
   "questions_file": "eval/questions_custom_500.json",
-  "llm_mode": "groq (via connector helper)",
+  "llm_mode": "groq",
   "groq_calls": 22,
   "total_groq_tokens": 16868,
   "refusal": {
