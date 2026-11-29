@@ -279,6 +279,8 @@ The tests use lightweight test doubles where appropriate and do not require load
 
 - **Re-ranking is the slowest stage** (~470–597 ms of a ~610 ms retrieval-only query).
 - **Cache and rate limit are in-memory and process-local** — a restart clears them, and two processes do not share them.
+- **Groq free tier is the bottleneck:** 200k tokens/day; it caps heavy use.
+- **No auth on the endpoints:** the public demo accepts uploads and resets from anyone — fine for a demo, not for production.
 
 ## License and author
 

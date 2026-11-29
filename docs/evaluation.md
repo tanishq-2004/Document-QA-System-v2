@@ -158,7 +158,7 @@ arms). So hybrid+rerank beats dense-only by +3.3 pp P@3 at 500 docs —
 re-ranking alone improves precision@3 by **11%** (0.300 → 0.333).
 
 **Answer correctness (token-F1 vs the SQuAD reference, free, no LLM
-judge):** 0.399 (20 questions, real generations, 29 Nov 2026). A
+judge):** 0.399 (20 questions, real generations). A
 first run measured 0.407 — the difference is generation
 nondeterminism (temperature 0.3), not a corpus change. Exact-phrase
 hit was 0.55 even though the retrieved context contained the phrase
@@ -209,7 +209,7 @@ of the true 24 days).
   not this run's latencies. Cache-hit re-upload at 500 docs:
   **1.7–2.0 ms** vs ~124 ms median fresh index per doc (~98% faster).
 
-**Live demo checks (27 Nov 2026):** the Space indexed a 743-page ACCA
+**Live demo checks:** the Space indexed a 743-page ACCA
 textbook (split into two parts under the 10 MB limit, 2,131 chunks) plus
 5 SQuAD documents — 2,144 chunks / 7 files — and answered every
 verification question correctly, including multi-turn follow-ups

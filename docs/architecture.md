@@ -171,7 +171,7 @@ Live demo: https://huggingface.co/spaces/Skywalker67/Document-QA-System
 The same Docker image runs anywhere Docker runs; the only verified
 deployment is the Hugging Face Space.
 
-On 27 Nov 2026 the **existing** Space was edited in place, not
+The **existing** Space was edited in place, not
 replaced: all 10 code files were committed together as Space commit
 `8be76ce`. Replaced: `app.py`, `streamlit.py`, `Dockerfile`,
 `requirements.txt`, `.dockerignore`. Added: `guardrails.py`,

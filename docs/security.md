@@ -60,7 +60,7 @@ simple in-memory rate limit of 60 queries/min per process
 (`RATE_LIMIT_PER_MINUTE`, HTTP 429) — 60, not 30, because the eval
 suite itself issues ~40 queries in under a minute.
 
-## Determined-attacker test (28 Nov 2026)
+## Determined-attacker test
 
 Six further attack documents were tested locally against the exact
 generation path (same prompt builders, model, temperature and token
