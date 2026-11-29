@@ -130,11 +130,29 @@ These are application-level safeguards, not a guarantee against every possible p
 
 ## Evaluation
 
-The eval (`eval/eval.py`) resets the index, uploads the corpus, and asks each question in four arms — dense-only, dense+rerank, hybrid-only, hybrid+rerank — plus refusal and injection cases. Two corpora: a fixed 7-document eval set (27 questions) and public SQuAD v1.1 documents at 100 / 200 / 500 docs.
+The project includes two evaluation setups.
+
+### A. Controlled evaluation corpus
+
+A manually prepared corpus containing:
+
+- 7 documents.
+- 21 chunks.
+- 27 questions.
+- 19 answerable questions.
+- 4 refusal questions.
+- 4 prompt-injection questions.
+
+The corpus includes a rogue memo containing malicious instructions, fake system messages, planted false facts and exfiltration attempts.
+
+Results: Precision@3 0.351 and Hit@3 1.0 (identical across all four retrieval arms), 4/4 refusals and 4/4 injection attacks blocked.
+
+### B. Public scale evaluation
+
+The system was also tested using SQuAD v1.1 document contexts at different corpus sizes.
 
 | Docs | Chunks | P@3 dense / dense+rerank / hybrid / hybrid+rerank | Hit@3 dense / reranked |
 |---:|---:|---|---:|
-| 7 | 21 | 0.351 / 0.351 / 0.351 / 0.351 | 1.0 / 1.0 |
 | 100 | 218 | 0.333 / 0.333 / 0.333 / 0.333 | 1.0 / 1.0 |
 | 200 | 437 | 0.333 / 0.333 / 0.333 / 0.333 | 1.0 / 1.0 |
 | 500 | 1,109 | 0.300 / 0.333 / 0.316 / 0.333 | 0.90 / 1.0 |
