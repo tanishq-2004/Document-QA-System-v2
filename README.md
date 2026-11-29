@@ -39,9 +39,9 @@ All numbers are from real runs. Full evidence: `eval/results_*.json` in this rep
 
 | Metric | Measured value |
 |---|---|
-| Hit@3 | **1.0** — 7-doc eval (all four arms), 100 and 200 docs, and hybrid+rerank at 500 docs (dense-only 0.90) |
-| Precision@3 | **0.351** (7-doc eval); **0.333** at 100 / 200 / 500 docs — see the P@3 note in [Evaluation](#evaluation) |
-| Answer correctness (token-F1) | **0.594** (100 docs) / **0.489** (200 docs) / **0.372** (500 docs, re-measured 29 Nov 2026), vs SQuAD reference answers |
+| Hit@3 | **1.0** — 7-doc eval (all four arms) and hybrid+rerank at 500 docs (dense-only 0.90) |
+| Precision@3 | **0.351** (7-doc eval); **0.333** at 500 docs — see the P@3 note in [Evaluation](#evaluation) |
+| Answer correctness (token-F1) | **0.372** (500 docs, re-measured 29 Nov 2026), vs SQuAD reference answers |
 | Repeat-question latency | **~1,300 ms → 0.1 ms** (answer cache, no model call) |
 | Re-upload | **~2 ms**, ~98% faster than fresh indexing |
 | FAISS retrieval | **~12–14 ms** median, flat from 7 to 500 docs |
@@ -149,17 +149,15 @@ Results: Precision@3 0.351 and Hit@3 1.0 (identical across all four retrieval ar
 
 ### B. Public scale evaluation
 
-The system was also tested using SQuAD v1.1 document contexts at different corpus sizes.
+The system was also tested on 500 SQuAD v1.1 document contexts.
 
 | Docs | Chunks | P@3 dense / dense+rerank / hybrid / hybrid+rerank | Hit@3 dense / reranked |
 |---:|---:|---|---:|
-| 100 | 218 | 0.333 / 0.333 / 0.333 / 0.333 | 1.0 / 1.0 |
-| 200 | 437 | 0.333 / 0.333 / 0.333 / 0.333 | 1.0 / 1.0 |
 | 500 | 1,109 | 0.300 / 0.333 / 0.316 / 0.333 | 0.90 / 1.0 |
 
-**P@3 note:** ground truth is a set, not a single chunk. P@3 is capped at 0.333 only where every question has exactly one ground-truth chunk (the 100/200/500-doc tests). In the 7-doc eval, Q6 has two ground-truth chunks ("120 metres altitude" appears in chunks 1 and 2 through the 50-char overlap), scores 0.667, and lifts the mean to 0.351. Hit@3 is the cleaner signal for comparing arms.
+**P@3 note:** ground truth is a set, not a single chunk. P@3 is capped at 0.333 only where every question has exactly one ground-truth chunk (the 500-doc test). In the 7-doc eval, Q6 has two ground-truth chunks ("120 metres altitude" appears in chunks 1 and 2 through the 50-char overlap), scores 0.667, and lifts the mean to 0.351. Hit@3 is the cleaner signal for comparing arms.
 
-**Did hybrid help? Only at 500 docs, and only a little.** Below 500 docs every arm hits Hit@3 1.0 (ceiling effect). At 500 docs dense-only misses 2 of 20; hybrid recovers one, re-ranking recovers both — re-ranking alone improves precision@3 by **11%** (0.300 → 0.333).
+**Re-ranking is what measurably helps.** At 500 docs, dense-only misses 2 of 20; hybrid recovers one, re-ranking recovers both — re-ranking alone improves precision@3 by **11%** (0.300 → 0.333).
 
 Full design and results: [docs/evaluation.md](docs/evaluation.md).
 
