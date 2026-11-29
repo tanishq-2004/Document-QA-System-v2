@@ -129,14 +129,17 @@ flowchart TD
     R --> S[Answer + Sources + Timings]
 ```
 
-| Stage | What happens | Output | Typical cost |
-|---|---|---|---|
-| Chunking | Split into overlapping character chunks (500 / 50) | Chunks | — |
-| Dense retrieval | Embed question + chunks (`all-MiniLM-L6-v2`), FAISS L2 distance | Top 10 | ~12–14 ms |
-| Keyword retrieval | BM25 over chunk text (k1=1.5, b=0.75) | Top 10 | 0.3–9.9 ms |
-| Fusion | Reciprocal Rank Fusion (k=60) on rank positions only | Top 10 | Negligible |
-| Re-ranking | Cross-encoder scores each (question, chunk) pair | Top 3 | ~470–597 ms |
-| Generation | Groq `gpt-oss-20b`, grounded prompt, documents as untrusted data | Answer + citations | Varies (Groq-side) |
+### Retrieval pipeline
+
+| Stage | Implementation | Output |
+|---|---|---|
+| Chunking | 500 characters, 50 overlap | Document chunks |
+| Embedding | all-MiniLM-L6-v2 | 384-dimensional vectors |
+| Dense search | FAISS | Top 10 chunks |
+| Keyword search | BM25 | Top 10 chunks |
+| Fusion | Reciprocal Rank Fusion, k=60 | Combined top 10 |
+| Reranking | Cross-Encoder | Top 3 chunks |
+| Generation | Groq-hosted LLM | Grounded answer |
 
 The full mathematics (L2, BM25, RRF formulas), the per-query flow, what is built here vs library code, and the FAISS decision live in [docs/architecture.md](docs/architecture.md).
 
