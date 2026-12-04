@@ -286,7 +286,7 @@ The tests use lightweight test doubles where appropriate and do not require load
 
 MIT License.
 
-**Tanishq Gupta** — final-year B.Tech student (Electronics and Computer Science, KIIT Bhubaneswar), focused on generative AI, RAG and semantic search.
+**Tanishq Gupta** — B.Tech graduate (Electronics and Computer Science, KIIT Bhubaneswar), focused on generative AI, RAG and semantic search.
 
 - **Live demo:** https://huggingface.co/spaces/Skywalker67/Document-QA-System
 - **Code:** https://github.com/tanishq-2004/Document-QA-System-v2
